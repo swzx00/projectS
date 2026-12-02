@@ -64,20 +64,25 @@ describe('Demo 連結（C-2）', () => {
     expect(demo!.attributes('target')).toBe('_blank')
   })
 
-  // 發現事項 F-2：NuxtLink 會擋下不安全的協定（javascript: 等），<a> 沒有 href，點擊不會執行；
-  // 只是仍會多出一個沒有作用的 <Demo>。修好時（改成只接受 http(s)）要把這個案例改成「不顯示 Demo」
-  it('記錄目前行為（F-2）：demo 為 javascript: 時，連結沒有 href（NuxtLink 已擋下）', async () => {
-    const wrapper = await mountSuspended(CardFrontend, { props: props({ demo: 'javascript:alert(1)' }) })
-    const demo = wrapper.findAll('a').find((a) => a.text() === '<Demo>')
-    expect(demo).toBeDefined()
-    expect(demo!.attributes('href')).toBeUndefined()
-    expect(wrapper.html()).not.toContain('javascript:')
+  // F-2：demo 只接受 http(s)，其他協定（javascript:、data: 等）不顯示 Demo 連結
+  it.each([
+    ['CardDefault', CardDefault, 'javascript:alert(1)'],
+    ['CardFrontend', CardFrontend, 'javascript:alert(1)'],
+    ['CardFrontend', CardFrontend, 'data:text/html,<script>alert(1)</script>'],
+    ['CardFrontend', CardFrontend, '/portfolio/1'],
+  ])('%s：demo 為 %s 時不顯示 Demo 連結', async (_name, Card, demo) => {
+    const wrapper = await mountSuspended(Card, { props: props({ demo }) })
+    expect(wrapper.text()).not.toContain('<Demo>')
+    expect(wrapper.html()).not.toContain(demo)
   })
 
-  it('外部連結帶 rel="noopener noreferrer"（NuxtLink 預設）', async () => {
-    const wrapper = await mountSuspended(CardFrontend, { props: props({ demo: 'https://example.com/demo' }) })
+  it.each([
+    ['CardDefault', CardDefault],
+    ['CardFrontend', CardFrontend],
+  ])('%s：外部連結帶 rel="noopener noreferrer"', async (_name, Card) => {
+    const wrapper = await mountSuspended(Card, { props: props({ demo: 'https://example.com/demo' }) })
     const demo = wrapper.findAll('a').find((a) => a.attributes('href') === 'https://example.com/demo')
-    expect(demo!.attributes('rel')).toContain('noopener')
+    expect(demo!.attributes('rel')).toBe('noopener noreferrer')
   })
 })
 
