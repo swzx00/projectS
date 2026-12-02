@@ -13,7 +13,7 @@
 - **狀態管理**：Pinia + pinia-plugin-persistedstate
 - **樣式**：Tailwind CSS（@nuxtjs/tailwindcss）+ Sass
 - **動畫**：GSAP
-- **圖示 / 字型**：@nuxt/icon、@nuxtjs/google-fonts
+- **圖示 / 字型**：@nuxt/icon（圖示集以 `@iconify-json/*` 打包在伺服器，不向 Iconify 外連）、@nuxtjs/google-fonts
 - **分析**：Vercel Analytics、Vercel Speed Insights
 - **部署**：Vercel
 
@@ -81,16 +81,16 @@ npm run dev
 
 ## 頁面
 
-| 路徑                  | 說明                                         |
-| --------------------- | -------------------------------------------- |
-| `/`                   | 首頁                                         |
-| `/about`              | 關於我                                       |
-| `/resume`             | 履歷（資料在 `server/data/dataResume.json`） |
-| `/portfolio`          | 全部作品                                     |
-| `/portfolio/frontend` | 前端作品，可用 `?tag=` 篩選                  |
-| `/portfolio/design`   | 設計作品，可用 `?tag=` 篩選                  |
-| `/portfolio/[id]`     | 作品內容                                     |
-| `/preview/[id]`       | 後台文章預覽（只能從後台開啟）               |
+| 路徑                  | 說明                                          |
+| --------------------- | --------------------------------------------- |
+| `/`                   | 首頁                                          |
+| `/about`              | 關於我                                        |
+| `/resume`             | 履歷（資料在 `server/data/dataResume.json`）  |
+| `/portfolio`          | 全部作品                                      |
+| `/portfolio/frontend` | 前端作品，可用 `?tag=` 篩選                   |
+| `/portfolio/design`   | 設計作品，可用 `?tag=` 篩選                   |
+| `/portfolio/[id]`     | 作品內容（SSR 輸出，設定 title、description） |
+| `/preview/[id]`       | 後台文章預覽（只能從後台開啟）                |
 
 ## 專案結構
 
@@ -112,6 +112,8 @@ projectS/
 ```
 
 `components/`、`composables/` 與 `stores/` 會自動匯入。
+
+使用新圖示集的圖示（例如 `mdi:xxx` 以外的新前綴）時，要一併安裝 `npm install -D @iconify-json/<集合>`，否則圖示不會顯示。
 
 ## 部署
 
