@@ -147,7 +147,7 @@ push 任何分支（`release-*` 除外）都會跑 `.github/workflows/ci.yml`，
 | 套件漏洞                          | `npm audit --omit=dev --audit-level=high` | 只提示                          |
 
 - 測試：單元與元件測試在 `tests/`（Vitest，不連外）；E2E 在 `e2e/`（Playwright），後端、後台、惡意網站都是 `e2e/servers/` 的假服務，因為 SSR 的請求在 Nuxt server 發出，`page.route` 攔不到。Chromium 跑全部案例，Chrome、Edge、Firefox、WebKit 與手機版只跑標記 `@cross` 的案例。本機第一次先 `npx playwright install chromium`。
-- 無障礙：`e2e/a11y.spec.ts` 以 axe-core 掃描主要頁面（WCAG 2.1 A／AA 的 serious／critical）。既有違規列在檔案內的 baseline（`KNOWN`），只擋新增的違規，既有違規會顯示在 Playwright HTML 報告的 annotation。
+- 無障礙：`e2e/a11y.spec.ts` 以 axe-core 掃描主要頁面，WCAG 2.1 A／AA 的 serious／critical 違規一律失敗（零基準）。純裝飾的假介面（仿 VS Code 狀態列、仿 Photoshop 圖層面板）標記 `data-decorative` 並排除，規則見 `CLAUDE.md`。
 - 部署後冒煙測試：`.github/workflows/smoke.yml` 在 Vercel 部署成功後檢查固定網址（`main` → PROD、`dev` → DEV），失敗推 LINE（Email 備援）。DEV 有 Vercel Authentication，需在 repo secrets 設定 `VERCEL_AUTOMATION_BYPASS_SECRET`。
 - 對 `dev`／`main` 開 PR 時另跑 `dependency-review`（新增套件有 high 以上漏洞時失敗）。
 - `codeql.yml`：push `dev`／`main`、PR 與每週四 01:00 掃描程式碼，結果在 Security 頁籤。

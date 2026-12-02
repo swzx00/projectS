@@ -41,7 +41,10 @@ onUnmounted(() => {
       <SideLayoutFrontend v-if="showDivPc && !isMobile" class="hidden sm:block"></SideLayoutFrontend>
       <slot />
     </div>
+    <!-- 仿 VS Code 狀態列，純裝飾（WCAG 1.4.3 incidental text）：螢幕閱讀器略過，axe 測試排除 -->
     <div
+      aria-hidden="true"
+      data-decorative
       class="pointer-events-none relative box-border hidden h-6 max-h-6 w-full max-w-full cursor-default select-none items-center justify-between border border-solid border-transparent bg-white/10 px-4 text-xs leading-none text-white/50 *:opacity-50 sm:flex"
     >
       <div class="flex items-center justify-start gap-2">

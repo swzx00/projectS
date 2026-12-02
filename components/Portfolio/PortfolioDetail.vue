@@ -43,7 +43,7 @@ function handleImageLoadCombined(index: number, event: Event) {
       <span
         v-for="(tag, index) in props.item.tag"
         :key="index"
-        class="cursor-default text-start text-base font-light capitalize leading-none tracking-normal text-blue-500"
+        class="cursor-default text-start text-base font-light capitalize leading-none tracking-normal text-blue-700"
         >#{{ tag }}</span
       >
     </div>
@@ -86,7 +86,7 @@ function handleImageLoadCombined(index: number, event: Event) {
         </p>
         <NuxtLink
           v-if="isSafeExternalUrl(item.demo)"
-          class="mt-12 inline-flex items-center justify-start gap-1 text-sm font-normal text-blue-400 underline underline-offset-2 transition-all hover:font-bold hover:text-blue-600 hover:underline-offset-4"
+          class="mt-12 inline-flex items-center justify-start gap-1 text-sm font-normal text-blue-600 underline underline-offset-2 transition-all hover:font-bold hover:text-blue-800 hover:underline-offset-4"
           :to="props.item.demo"
           target="_blank"
           rel="noopener noreferrer"
