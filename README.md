@@ -29,7 +29,7 @@
 
 ### 1. 環境需求
 
-- Node.js `^22.21.0` 或 `^24.11.0`（Nuxt 4 的支援範圍）
+- Node.js 24（`^24.11.0`，與 Vercel、CI 相同；`package.json` 的 `engines` 為 `24.x`）
 - npm
 
 ### 2. 安裝套件
@@ -68,13 +68,16 @@ npm run dev
 
 ## 指令
 
-| 指令               | 說明                     |
-| ------------------ | ------------------------ |
-| `npm run dev`      | 啟動本機開發伺服器       |
-| `npm run build`    | 正式建置（包含型別檢查） |
-| `npm run preview`  | 在本機預覽 build 結果    |
-| `npm run generate` | 靜態輸出                 |
-| `npm run lint`     | ESLint 檢查              |
+| 指令                    | 說明                           |
+| ----------------------- | ------------------------------ |
+| `npm run dev`           | 啟動本機開發伺服器             |
+| `npm run build`         | 正式建置（包含型別檢查）       |
+| `npm run preview`       | 在本機預覽 build 結果          |
+| `npm run generate`      | 靜態輸出                       |
+| `npm run lint`          | ESLint 檢查                    |
+| `npm test`              | 單元與元件測試（Vitest）       |
+| `npm run test:coverage` | 測試＋覆蓋率（低於下限會失敗） |
+| `npx playwright test`   | E2E（會自己建置並啟動假後端）  |
 
 ## 頁面
 
@@ -121,9 +124,32 @@ Vercel 的環境變數要在 Project Settings 設定（上方 4 個 `VITE_*`）�
 
 ## 開發流程
 
-- 從 `dev` 建立 `feat/*`、`fix/*`、`docs/*`、`chore/*` 分支，完成後合併回 `dev`。
+- 從 `dev` 建立 `feat/*`、`fix/*`、`docs/*`、`test/*`（測試與 CI/CD）、`chore/*` 分支，完成後合併回 `dev`。
 - 發版時建立 `release-x.y.z` 分支合併到 `main`，並加上 `vX.Y.Z` tag，再把 `main` 合併回 `dev`。
 - Commit 訊息格式：`<分支名稱>: <摘要>`，**一律使用英文**，例如 `fix/tag-video-card: fix 'video card' tag never matching`。
+
+## CI
+
+push 任何分支（`release-*` 除外）都會跑 `.github/workflows/ci.yml`，結果看 Actions 頁面的 Job Summary（失敗不推 LINE）：
+
+| 項目                              | 指令                                      | 失敗時                          |
+| --------------------------------- | ----------------------------------------- | ------------------------------- |
+| 格式                              | `npx prettier --check .`                  | 擋                              |
+| ESLint（含資安規則）              | `npm run lint`                            | 擋（`no-console` warning 不擋） |
+| 型別檢查與建置                    | `npm run build`（`VITE_*` 用假值）        | 擋                              |
+| 建置產物密鑰掃描、`VITE_*` 白名單 | `node scripts/check-dist.ts`              | 擋                              |
+| 建置產物大小                      | `node scripts/check-size.ts`              | 只提示                          |
+| 單元與元件測試、覆蓋率下限        | `npm run test:coverage`                   | 擋                              |
+| E2E（獨立的 `e2e` job）           | `npx playwright test`                     | 擋                              |
+| Workflow 語法                     | actionlint                                | 擋                              |
+| 套件漏洞                          | `npm audit --omit=dev --audit-level=high` | 只提示                          |
+
+- 測試：單元與元件測試在 `tests/`（Vitest，不連外）；E2E 在 `e2e/`（Playwright），後端、後台、惡意網站都是 `e2e/servers/` 的假服務，因為 SSR 的請求在 Nuxt server 發出，`page.route` 攔不到。Chromium 跑全部案例，Chrome、Edge、Firefox、WebKit 與手機版只跑標記 `@cross` 的案例。本機第一次先 `npx playwright install chromium`。
+- 部署後冒煙測試：`.github/workflows/smoke.yml` 在 Vercel 部署成功後檢查固定網址（`main` → PROD、`dev` → DEV），失敗推 LINE（Email 備援）。DEV 有 Vercel Authentication，需在 repo secrets 設定 `VERCEL_AUTOMATION_BYPASS_SECRET`。
+- 對 `dev`／`main` 開 PR 時另跑 `dependency-review`（新增套件有 high 以上漏洞時失敗）。
+- `codeql.yml`：push `dev`／`main`、PR 與每週四 01:00 掃描程式碼，結果在 Security 頁籤。
+- `dependabot.yml`：每週四 01:00（台灣時間）開套件與 Actions 的更新 PR 到 `dev`。
+- 本 repo 是公開的：`ci.yml` 不使用 secret、不使用 `pull_request_target`。資安問題的回報方式見 `SECURITY.md`。
 
 ## 開發環境建議
 

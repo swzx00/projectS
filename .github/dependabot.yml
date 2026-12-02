@@ -1,0 +1,65 @@
+# 每週四 01:00（Asia/Taipei）檢查套件與 GitHub Actions 的更新，開 PR 到 dev（CI 通過後由人工決定是否合併）
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: thursday
+      time: '01:00'
+      timezone: Asia/Taipei
+    open-pull-requests-limit: 5
+    groups:
+      # 小版本、修補版本合併成一個 PR
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Nuxt 與它帶的 vue-router、相關模組的主版本要一起評估，不自動升級
+      - dependency-name: nuxt
+        update-types:
+          - version-update:semver-major
+      - dependency-name: vue-router
+        update-types:
+          - version-update:semver-major
+      - dependency-name: '@nuxtjs/tailwindcss'
+        update-types:
+          - version-update:semver-major
+      - dependency-name: vite-plugin-checker
+        update-types:
+          - version-update:semver-major
+      # 刻意維持 ESLint 8（.eslintrc.cjs），升 9 要改成 flat config
+      - dependency-name: eslint
+        update-types:
+          - version-update:semver-major
+      - dependency-name: '@nuxtjs/eslint-config-typescript'
+        update-types:
+          - version-update:semver-major
+      - dependency-name: eslint-config-prettier
+        update-types:
+          - version-update:semver-major
+      # TypeScript 的版本要跟著 vue-tsc 支援的範圍，不自動升級主版本
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+      - dependency-name: vue-tsc
+        update-types:
+          - version-update:semver-major
+      # optionalDependencies 的 Linux 原生模組版本要對齊 Nuxt 內部使用的版本，跟著 nuxt 升級時手動調整
+      - dependency-name: '@oxc-*'
+      - dependency-name: '@rollup/rollup-linux-x64-gnu'
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: thursday
+      time: '01:00'
+      timezone: Asia/Taipei
+    groups:
+      actions:
+        patterns:
+          - '*'

@@ -1,0 +1,193 @@
+name: CI
+
+# 每次 push 自動檢查格式、lint、型別與建置、建置產物密鑰掃描、單元與元件測試、workflow 語法、套件漏洞。
+# 本 repo 是公開的：不使用任何 secret、不使用 pull_request_target；失敗不推 LINE（Actions 頁面與 GitHub 的 Email 即可）。
+
+on:
+  push:
+    branches-ignore:
+      - 'release-*' # release 分支不推遠端
+      - 'dependabot/**' # Dependabot 的分支由 pull_request 觸發，避免重複執行
+  pull_request:
+    branches:
+      - dev
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ACTIONLINT_VERSION: 1.7.12
+  ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        id: install
+        run: npm ci
+
+      # 以下各項互不依賴：前一項失敗時仍繼續執行，最後一次列出全部結果
+      - name: Prettier
+        id: prettier
+        if: always() && steps.install.outcome == 'success'
+        run: npx prettier --check .
+
+      # no-console 的 warning 是既有狀況，只有 error 會失敗
+      - name: ESLint
+        id: lint
+        if: always() && steps.install.outcome == 'success'
+        run: npm run lint
+
+      # nuxt.config.ts 開啟 typeCheck，build 時一併做型別檢查。
+      # VITE_* 給假值即可：只確認型別檢查與建置能通過，產物不會部署（部署由 Vercel 負責）
+      - name: Build
+        id: build
+        if: always() && steps.install.outcome == 'success'
+        env:
+          VITE_ENV_MODE: ci
+          VITE_API_BASE_URL: http://api.test
+          VITE_ADMIN_BASE_URL: http://admin.test
+          VITE_FRONTEND_BASE_URL: http://front.test
+        run: npm run build
+
+      # 建置產物不得含有密鑰字串，程式使用的 VITE_* 只能是既有的四個（scripts/check-dist.ts）
+      - name: Secret scan
+        id: secrets
+        if: always() && steps.build.outcome == 'success'
+        run: node scripts/check-dist.ts
+
+      # 單元與元件測試（Vitest，不連外），同時檢查覆蓋率下限（vitest.config.ts 的 thresholds）
+      - name: Test
+        id: test
+        if: always() && steps.install.outcome == 'success'
+        run: npm run test:coverage
+
+      # 只提示不擋：列出 .output/public 超過 1 MB 的檔案與 client JS 總量（大圖會拖慢手機載入）
+      - name: Asset size
+        id: size
+        if: always() && steps.build.outcome == 'success'
+        run: node scripts/check-size.ts >> "$GITHUB_STEP_SUMMARY"
+
+      - name: actionlint
+        id: actionlint
+        if: always()
+        run: |
+          FILE="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$FILE" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${FILE}"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/$FILE" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$FILE" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+
+      # 只提示不擋：上游套件的漏洞不應卡住開發，摘要會標成警告（不可執行 npm audit fix --force，會把 nuxt 降版）
+      - name: npm audit
+        id: audit
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Summary
+        if: always()
+        env:
+          INSTALL: ${{ steps.install.outcome }}
+          PRETTIER: ${{ steps.prettier.outcome }}
+          LINT: ${{ steps.lint.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+          SECRETS: ${{ steps.secrets.outcome }}
+          TEST: ${{ steps.test.outcome }}
+          ACTIONLINT: ${{ steps.actionlint.outcome }}
+          AUDIT: ${{ steps.audit.outcome }}
+        run: |
+          icon() {
+            case "$1" in
+              success) echo '✅ 通過' ;;
+              failure) echo '❌ 失敗' ;;
+              skipped | '') echo '⏭️ 略過' ;;
+              *) echo "⚪ $1" ;;
+            esac
+          }
+          audit_icon() {
+            case "$1" in
+              success) echo '✅ 沒有 high 以上的漏洞' ;;
+              failure) echo '⚠️ 警告（有 high 以上的漏洞，不擋 CI，請看該步驟的輸出）' ;;
+              *) icon "$1" ;;
+            esac
+          }
+          {
+            echo '## CI 執行結果'
+            echo
+            echo '| 項目 | 結果 |'
+            echo '| ---- | ---- |'
+            echo "| 安裝（npm ci） | $(icon "$INSTALL") |"
+            echo "| 格式（Prettier） | $(icon "$PRETTIER") |"
+            echo "| ESLint | $(icon "$LINT") |"
+            echo "| 型別檢查與建置（npm run build） | $(icon "$BUILD") |"
+            echo "| 建置產物密鑰掃描、VITE_* 白名單 | $(icon "$SECRETS") |"
+            echo "| 單元與元件測試 | $(icon "$TEST") |"
+            echo "| Workflow 語法（actionlint） | $(icon "$ACTIONLINT") |"
+            echo "| 套件漏洞（npm audit） | $(audit_icon "$AUDIT") |"
+            # 覆蓋率（Vitest 的 json-summary）；測試沒有跑完時不會有這個檔案
+            if [ -f coverage/coverage-summary.json ]; then
+              echo
+              echo '### 覆蓋率（下限見 vitest.config.ts 的 thresholds）'
+              echo
+              echo '| Statements | Branches | Functions | Lines |'
+              echo '| ---- | ---- | ---- | ---- |'
+              jq -r '.total | "| \(.statements.pct)% | \(.branches.pct)% | \(.functions.pct)% | \(.lines.pct)% |"' coverage/coverage-summary.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # E2E：Playwright + 假後端（e2e/servers），不連真實服務。Chromium 跑全部案例，其他瀏覽器只跑標記 @cross 的案例
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install browsers
+        run: npx playwright install --with-deps chromium firefox webkit chrome msedge
+
+      # webServer 會自己建置並啟動 Nuxt 與假服務（playwright.config.ts）
+      - name: E2E
+        run: npx playwright test
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
+  # PR 新增或升級的套件有 high 以上的已知漏洞時標成失敗（公開 repo 免費）
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high

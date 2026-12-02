@@ -10,11 +10,13 @@ npm run build     # 正式建置（nuxt.config.ts 開啟 typeCheck，會一併�
 npm run preview   # 預覽 build 結果
 npm run generate  # 靜態輸出（目前部署未使用）
 npm run lint      # ESLint 8（.eslintrc.cjs，含 Prettier 規則）
+npm test          # 單元與元件測試（Vitest）
+npx playwright test  # E2E（Playwright + 假後端；第一次先 npx playwright install chromium）
 ```
 
-改完程式後至少要跑 `npm run lint` 和 `npm run build`，兩者都必須通過（`no-console` 的 warning 是既有狀況）。只想做型別檢查時用 `npx nuxi typecheck`。
+改完程式後至少要跑 `npm run lint`、`npx prettier --check .` 和 `npm run build`，都必須通過（`no-console` 的 warning 是既有狀況）。CI（`.github/workflows/ci.yml`）另外會在 build 後跑 `node scripts/check-dist.ts`（建置產物密鑰掃描與 `VITE_*` 白名單）與 actionlint，見 README「CI」。只想做型別檢查時用 `npx nuxi typecheck`。
 
-Node.js 版本須符合 Nuxt 4 的要求：`^22.21.0 || ^24.11.0`，版本不符時 `nuxt dev` 會出現 unsupported 警告。
+Node.js 使用 24（`package.json` 的 `engines` 為 `24.x`，與 Vercel、CI 相同；Nuxt 4 要求 `^24.11.0`），版本不符時 `nuxt dev` 會出現 unsupported 警告。
 
 ## 架構
 
@@ -81,6 +83,13 @@ Nuxt 預設目錄結構（未使用 `app/` 目錄），`components/`、`composab
 
 文章 ID 送出前以 `isValidDataCardId`（`composables/dataCardId.ts`，與後端同規則：1～18 位數字）檢查，並以 `encodeURIComponent` 編碼。route param 是已解碼的值，直接拼進 API 路徑會造成路徑穿越（預覽請求帶有 Bearer token）。
 
+## 測試
+
+- 單元與元件測試放 `tests/`（`unit/` 為純函式、`nuxt/` 用 `@nuxt/test-utils`），共用工具在 `tests/helpers.ts`；覆蓋率低於 `vitest.config.ts` 的 `thresholds` 時 CI 失敗，要補測試而不是調低下限。測試鎖定目前行為，不為了測試修改正式程式。
+- E2E 在 `e2e/`：`servers/fakeBackend.ts` 是假後端（回應格式與狀態碼比照 `projectS_backend`，後端改 `/public/*`、`/admin/preview/:id`、`/auth/verify` 時要同步修改），`servers/fakeAdmin.ts` 模擬後台與惡意網站。測試依序執行（共用假後端的狀態），不可連到真實服務。
+- `nuxt.config.ts` 的 `routeRules` 設定安全標頭，CSP 目前是 Report-Only。不可加 `Cross-Origin-Opener-Policy`（預覽依賴 `window.opener`）。新增外部來源（API、圖片、腳本）時要更新 CSP。
+- `.github/workflows/smoke.yml` 在 Vercel 部署成功後檢查固定網址；`app-commit` meta 由 `nuxt.config.ts` 寫入，只放 commit。
+
 ## 環境變數
 
 使用 Vite 的 `.env.[mode]`（`.env.*` 都在 `.gitignore` 內，不會進版控），以 `import.meta.env.VITE_*` 讀取：
@@ -99,13 +108,26 @@ Vercel 上的環境變數要在 Project Settings 分別設定，不會讀取本�
 - 排版依照 `.editorconfig` 與 `.prettierrc.cjs`：2 空格、LF、不加分號、單引號、`trailingComma: 'all'`、每行 120 字元。
 - Tailwind class 排序由 `prettier-plugin-tailwindcss` 處理。
 - `tsconfig.json` 為 `strict: false`。
+- ESLint 擋 `v-html`、`innerHTML`／`outerHTML`／`insertAdjacentHTML`、`document.write`、`eval`、`new Function`，以及寫入 `localStorage`（token 只能存在 sessionStorage），內容一律用模板插值。
+- `.vscode/`、`server/data/dataResume.json` 不套用 Prettier（見 `.prettierignore`）。
+
+## 公開 repo 注意事項
+
+本 repo 是**公開**的，包含本檔案在內的所有內容（以及完整的 git 歷史）任何人都看得到。以下內容**不可寫進任何檔案或 commit**：
+
+- 密鑰、token 值、密碼、`.env` 的內容（環境變數只能寫名稱）。
+- 後端的防護細節：白名單的判斷方式、rate limit 門檻、Supabase 資料表與權限設定等，這些只寫在後端、後台（private repo）的文件。
+- 個人資料：Email、電話等。
+
+不小心 commit 了密鑰時，刪檔案不夠（歷史裡仍查得到），要立即到該服務撤銷並換發新的密鑰。資安問題的回報方式見 `SECURITY.md`。
 
 ## Git 流程
 
-- 從 `dev` 建立分支，依類型命名：`feat/*`（新功能）、`fix/*`（修 bug）、`docs/*`（文件）、`chore/*`（設定、套件更新），完成後合併回 `dev`。
+- 從 `dev` 建立分支，依類型命名：`feat/*`（新功能）、`fix/*`（修 bug）、`docs/*`（文件）、`test/*`（測試與 CI/CD）、`chore/*`（設定、套件更新），完成後合併回 `dev`。
 - 發版時從 `dev` 建立 `release-x.y.z`，更新 `package.json` 版本號（`chore(release): vX.Y.Z`），合併到 `main` 並加上 `vX.Y.Z` tag，再把 `main` 合併回 `dev`。
 - `main` 分支會由 Vercel 部署到正式環境。
 - Commit 訊息格式：`<分支名稱>: <摘要>`，**一律使用英文**，例如 `fix/tag-video-card: fix 'video card' tag never matching`。
+- `.github/`：`ci.yml`（push 任何分支）、`codeql.yml`、`dependabot.yml`（每週四 01:00 開 PR 到 `dev`）。本 repo 是**公開**的：`ci.yml` 不可使用 secret，也不要用 `pull_request_target`；第三方 Actions（`actions/*` 以外）一律固定完整 commit SHA 並註解版本號。
 - `npm audit` 的建議若是 `npm audit fix --force`，會把 `nuxt` 降版，不要執行。
 
 ## 相關專案
