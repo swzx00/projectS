@@ -120,11 +120,14 @@ describe('PortfolioDetail（C-4）', () => {
     expect((await mountDetail(makeCard(), { dataLoaded: false })).find('h1').exists()).toBe(false)
   })
 
-  // 發現事項 F-3：content 在型別上是選填，沒有內容時 item.content.split 會丟錯。修好後改成「顯示空內容」
-  it('記錄目前行為（F-3）：content 為 undefined 時渲染丟錯', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    await expect(mountDetail(makeCard({ content: undefined }))).rejects.toThrow()
+  // F-3：content 在型別上是選填，沒有內容時照常顯示文章（內文為空），不可丟錯
+  it.each([
+    ['undefined', undefined],
+    ['null', null],
+  ])('content 為 %s：照常顯示標題，內文為空', async (_name, content) => {
+    const wrapper = await mountDetail(makeCard({ content }))
+    expect(wrapper.find('h1').text()).toBe('測試文章')
+    expect(wrapper.findAll('article p').map((p) => p.text())).toEqual([''])
   })
 
   it('有 demo 時顯示 <Demo> 連結', async () => {
