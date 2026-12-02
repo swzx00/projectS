@@ -27,7 +27,7 @@
     "koa": "^3.3.0",
     "nanotar": "^0.3.0",
     "nuxt": "^4.7.0",
-    "pinia": "^3.0.4",
+    "pinia": "^4.1.0",
     "pinia-plugin-persistedstate": "^4.2.0",
     "tar": "^8.0.0",
     "tmp": "^0.2.5",
