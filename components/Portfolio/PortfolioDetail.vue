@@ -77,7 +77,7 @@ function handleImageLoadCombined(index: number, event: Event) {
       </picture>
       <article class="article flx-col mb-12 mt-8 px-4 text-start text-base font-normal leading-normal lg:my-12 lg:px-8">
         <p
-          v-for="(line, index) in props.item.content.split('\n')"
+          v-for="(line, index) in (props.item.content ?? '').split('\n')"
           :key="index"
           class="my-2 block w-fit max-w-full first:mt-0 last:mb-0"
         >
