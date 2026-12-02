@@ -51,6 +51,8 @@ Nuxt 預設目錄結構（未使用 `app/` 目錄），`components/`、`composab
 
 列表頁的資料請求在 `composables/useDataFetch.ts`，以 `useAsyncData` 在 SSR 時抓取並輸出列表（SEO），hydration 沿用 payload 不重複請求；頁碼與 tag 從 URL query（`?page=`、`?tag=`）讀取，改變時重新抓取；分頁元件透過 `usePagination` 以 `router.push` 更新 query。同一頁面不要重複呼叫 `useDataFetch`（每次呼叫都會各自送出請求）；設計作品側欄的 hover 預覽由 `CardDesign` 把卡片寫入 `hoverStore.hoveredCard`，側欄直接讀取。
 
+文章頁 `/portfolio/[id]` 同樣以 `useAsyncData`（key `dataCard:<id>`）在 SSR 抓取並輸出內容，以 `useHead` 設定 title、description、`og:title`、`og:description`（description 由 `composables/articleSeo.ts` 的 `toMetaDescription` 取內文前 120 字）。`useSingleDataFetch` 不負責導頁，回傳 `notFound` 由頁面以 `navigateTo('/error404')` 導向（SSR 時回 302）。SSR 的請求由 Nuxt server 送出，不經過瀏覽器（沒有 `Origin`，也不受 CSP 限制）。
+
 ### Loading 畫面
 
 - `middleware/loading.ts` 換頁時開啟 `AppLoading`，預設 350ms 後關閉。server 端也要開啟（SSR 時 `isLoading` 會傳到 client，client 在 hydration 前也會執行 middleware，兩邊不一致會造成 hydration mismatch），關閉的計時器只在 client 執行。
@@ -72,12 +74,12 @@ Nuxt 預設目錄結構（未使用 `app/` 目錄），`components/`、`composab
 
 後端錯誤回應的格式為 `{ error: string }`，前台顯示錯誤時優先使用 `error`（body 不一定是 JSON，解析要 `.catch(() => null)`）。
 
-| API                    | 狀態碼處理                                                                                    |
-| ---------------------- | --------------------------------------------------------------------------------------------- |
-| `/public/dataCard`     | 400（page、tag 不合法）/ 500：顯示錯誤訊息。頁碼超出範圍回 200 + 空列表，有資料時導向最後一頁 |
-| `/public/dataCard/:id` | 400（無效 ID）/ 404：導向 `/error404`；500：留在原頁顯示錯誤訊息                              |
-| `/admin/preview/:id`   | **只有 401 移除 token**；403 代表文章已上線（不是驗證失敗），其他錯誤顯示訊息後導向 404       |
-| `/auth/verify`         | 只有 401 移除 token；400 / 500 / 網路錯誤保留                                                 |
+| API                    | 狀態碼處理                                                                                      |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `/public/dataCard`     | 400（page、tag 不合法）/ 500：顯示錯誤訊息。頁碼超出範圍回 200 + 空列表，有資料時導向最後一頁   |
+| `/public/dataCard/:id` | 400（無效 ID）/ 404 / `dataCard` 為 null：導向 `/error404`（SSR 回 302）；500：留在原頁顯示錯誤 |
+| `/admin/preview/:id`   | **只有 401 移除 token**；403 代表文章已上線（不是驗證失敗），其他錯誤顯示訊息後導向 404         |
+| `/auth/verify`         | 只有 401 移除 token；400 / 500 / 網路錯誤保留                                                   |
 
 前台送出前會先避免 400：頁碼非正整數一律視為 1（`useDataFetch` 的 `parsePage`），tag 以 `encodeURIComponent` 編碼。
 
@@ -87,7 +89,7 @@ Nuxt 預設目錄結構（未使用 `app/` 目錄），`components/`、`composab
 
 - 單元與元件測試放 `tests/`（`unit/` 為純函式、`nuxt/` 用 `@nuxt/test-utils`），共用工具在 `tests/helpers.ts`；覆蓋率低於 `vitest.config.ts` 的 `thresholds` 時 CI 失敗，要補測試而不是調低下限。測試鎖定目前行為，不為了測試修改正式程式。
 - E2E 在 `e2e/`：`servers/fakeBackend.ts` 是假後端（回應格式與狀態碼比照 `projectS_backend`，後端改 `/public/*`、`/admin/preview/:id`、`/auth/verify` 時要同步修改），`servers/fakeAdmin.ts` 模擬後台與惡意網站。測試依序執行（共用假後端的狀態），不可連到真實服務。
-- `nuxt.config.ts` 的 `routeRules` 設定安全標頭，CSP 目前是 Report-Only。不可加 `Cross-Origin-Opener-Policy`（預覽依賴 `window.opener`）。新增外部來源（API、圖片、腳本）時要更新 CSP。
+- `nuxt.config.ts` 的 `routeRules` 設定安全標頭，CSP 目前是 Report-Only。不可加 `Cross-Origin-Opener-Policy`（預覽依賴 `window.opener`）。新增外部來源（API、圖片、腳本）時要更新 CSP（圖示由本站提供，不需要 Iconify 的來源）。
 - `.github/workflows/smoke.yml` 在 Vercel 部署成功後檢查固定網址；`app-commit` meta 由 `nuxt.config.ts` 寫入，只放 commit。
 
 ## 環境變數
@@ -110,6 +112,9 @@ Vercel 上的環境變數要在 Project Settings 分別設定，不會讀取本�
 - `tsconfig.json` 為 `strict: false`。
 - ESLint 擋 `v-html`、`innerHTML`／`outerHTML`／`insertAdjacentHTML`、`document.write`、`eval`、`new Function`，以及寫入 `localStorage`（token 只能存在 sessionStorage），內容一律用模板插值。
 - `.vscode/`、`server/data/dataResume.json` 不套用 Prettier（見 `.prettierignore`）。
+- 圖示（`@nuxt/icon`）設定 `serverBundle: 'local'`、`fallbackToApi: false`：圖示集由 devDependencies 的 `@iconify-json/*` 打包進伺服器，不向 `api.iconify.design` 外連。使用新集合（`<集合>:<名稱>` 的前綴）的圖示時，要一併 `npm install -D @iconify-json/<集合>`，否則圖示不會顯示。
+- 外部連結（例如文章的 demo）以 `isSafeExternalUrl`（`composables/safeUrl.ts`）檢查，只接受 `http://`、`https://`，不合法就不顯示；`target="_blank"` 的外部連結加 `rel="noopener noreferrer"`。
+- viewport 不可加 `maximum-scale`、`user-scalable=no`（會禁止手機縮放，WCAG 1.4.4）。
 
 ## 公開 repo 注意事項
 
