@@ -32,14 +32,8 @@ type Fixtures = {
 const ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
 
 const stubExternal = async (page: Page, external: string[]) => {
-  // @nuxt/icon 的 API、Vercel 腳本與外部資源一律攔截，E2E 不連真實服務
-  await page.route('**/api/_nuxt_icon/**', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: '{"prefix":"x","icons":{},"width":24,"height":24}',
-    }),
-  )
+  // Vercel 腳本與外部資源一律攔截，E2E 不連真實服務。
+  // 圖示由本站的 /api/_nuxt_icon 提供（serverBundle: 'local'），不需要攔截
   await page.route('**/_vercel/**', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }))
   await page.route(/^https?:\/\/(?!(127\.0\.0\.1|localhost)[:/])/, (route) => {
     const url = new URL(route.request().url())

@@ -45,6 +45,10 @@ export default defineNuxtConfig({
   },
   icon: {
     mode: 'svg', // default <Icon> mode applied
+    // 圖示集打包進伺服器（devDependencies 的 @iconify-json/*），不向 api.iconify.design 外連；
+    // 新增其他集合的圖示時要一併安裝對應的 @iconify-json/<集合>，否則圖示不會顯示
+    serverBundle: 'local',
+    fallbackToApi: false,
   },
   // dir: { // 自訂目錄名稱
   //   layouts: 'layouts',
