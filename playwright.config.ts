@@ -43,11 +43,13 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
-      command: `npm run build && PORT=${APP_PORT} HOST=127.0.0.1 node .output/server/index.mjs`,
+      command: 'npm run build && node .output/server/index.mjs',
       url: baseURL,
       reuseExistingServer: !process.env.CI,
       timeout: 300_000,
       env: {
+        PORT: String(APP_PORT),
+        HOST: '127.0.0.1',
         VITE_ENV_MODE: 'e2e',
         VITE_API_BASE_URL: 'http://127.0.0.1:4010',
         VITE_ADMIN_BASE_URL: 'http://127.0.0.1:4020',
