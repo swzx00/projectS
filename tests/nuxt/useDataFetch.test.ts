@@ -14,10 +14,13 @@ const setQuery = async (query: Record<string, unknown> = {}) => {
 
 type FetchResult = ReturnType<typeof useDataFetch>
 
+// 記住掛載的元件，測試結束時卸載，避免前一個測試的請求延遲到下一個測試才送出
+let wrapper: { unmount: () => void } | undefined
+
 // 在元件裡呼叫 composable（useAsyncData 需要 Nuxt 與元件的執行環境）
 const mountFetch = async (defaultTag: string) => {
   let result!: FetchResult
-  await mountSuspended(
+  wrapper = await mountSuspended(
     defineComponent({
       setup() {
         result = useDataFetch(defaultTag)
@@ -37,7 +40,11 @@ beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
-afterEach(() => {
+afterEach(async () => {
+  // 先卸載並等待未完成的請求，再還原 fetch，請求才不會落到下一個測試的 mock
+  wrapper?.unmount()
+  wrapper = undefined
+  await flushPromises()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })

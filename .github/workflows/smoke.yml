@@ -136,15 +136,19 @@ jobs:
           fi
 
           # S1：主要頁面都回 200
-          for p in / /about /resume /portfolio /portfolio/frontend /portfolio/design /error404 /robots.txt; do
+          for p in / /about /resume /portfolio /portfolio/frontend /portfolio/design /robots.txt; do
             CODE=$(req /tmp/page.html "$BASE_URL$p")
             [ "$CODE" = 200 ] && R=ok || R=fail
             add S1 "GET ${p}" 200 "$CODE" "$R"
           done
-          # 不存在的路徑最後會到 /error404（Nuxt 的 SSR 可能回 404 或轉址，這裡只要求頁面有內容）
-          CODE=$(req /tmp/missing.html "$BASE_URL/no-such-page-smoke")
-          if [ "$CODE" = 200 ] || [ "$CODE" = 404 ]; then R=ok; else R=fail; fi
-          add S1 'GET /no-such-page-smoke' '200 或 404' "$CODE" "$R"
+          # 404 頁本身以 setResponseStatus(404) 回應
+          CODE=$(req /tmp/error404.html "$BASE_URL/error404")
+          [ "$CODE" = 404 ] && R=ok || R=fail
+          add S1 'GET /error404' 404 "$CODE" "$R"
+          # 不存在的路徑先 302 轉到 /error404，跟隨轉址後應回 404
+          CODE=$(curl -s -L -o /tmp/missing.html -w '%{http_code}' --max-time 15 "${BYPASS[@]}" "$BASE_URL/no-such-page-smoke" || true)
+          [ "$CODE" = 404 ] && R=ok || R=fail
+          add S1 'GET /no-such-page-smoke（跟隨轉址）' 404 "$CODE" "$R"
 
           # S2：前台接上後端（SSR 的列表有文章連結）與履歷 API
           req /tmp/portfolio.html "$BASE_URL/portfolio" > /dev/null

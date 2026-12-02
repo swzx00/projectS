@@ -68,7 +68,8 @@ export const test = base.extend<Fixtures>({
   ],
   guard: [
     async ({ page }, use) => {
-      const allowed: RegExp[] = []
+      // Safari（WebKit）對沒有 report-to 的 CSP Report-Only 會固定輸出提醒，不是 CSP 違規
+      const allowed: RegExp[] = [/was delivered in report-only mode, but does not specify a 'report-to'/]
       const problems: string[] = []
       const external: string[] = []
       page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`))
