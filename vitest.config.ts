@@ -51,6 +51,7 @@ export default defineConfig({
         'components/BreadCrumb/**',
         'components/AppLoading.vue',
         'pages/preview/**',
+        'pages/portfolio/[[]id].vue',
         'app.vue',
       ],
       exclude: ['composables/useGsapAnimations.ts', 'composables/interface.ts'],
