@@ -2,13 +2,19 @@
   "name": "projectS",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "lint": "eslint --ext .ts,.js,.vue ."
+    "lint": "eslint --ext .ts,.js,.vue .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@nuxt/icon": "^1.8.2",
@@ -23,7 +29,7 @@
     "nuxt": "^4.6.4",
     "pinia": "^3.0.4",
     "pinia-plugin-persistedstate": "^4.2.0",
-    "tar": "^7.5.13",
+    "tar": "^8.0.0",
     "tmp": "^0.2.5",
     "vue": "^3.5.44",
     "vue-router": "^5.0.4"
@@ -35,17 +41,38 @@
     "@rollup/rollup-linux-x64-gnu": "4.59.0"
   },
   "devDependencies": {
-    "@nuxt/types": "^2.18.1",
+    "@axe-core/playwright": "^4.14.1",
+    "@iconify-json/akar-icons": "^1.2.7",
+    "@iconify-json/bx": "^1.2.3",
+    "@iconify-json/carbon": "^1.2.30",
+    "@iconify-json/dashicons": "^1.2.1",
+    "@iconify-json/devicon": "^1.2.87",
+    "@iconify-json/iconoir": "^1.2.12",
+    "@iconify-json/line-md": "^1.2.16",
+    "@iconify-json/logos": "^1.2.21",
+    "@iconify-json/material-symbols": "^1.2.101",
+    "@iconify-json/material-symbols-light": "^1.2.102",
+    "@iconify-json/mdi": "^1.2.3",
+    "@iconify-json/mingcute": "^1.2.10",
+    "@iconify-json/skill-icons": "^1.2.4",
+    "@iconify-json/uil": "^1.2.3",
+    "@iconify-json/vscode-icons": "^1.2.103",
+    "@nuxt/test-utils": "^4.4.0",
     "@nuxtjs/eslint-config-typescript": "^12.1.0",
     "@nuxtjs/tailwindcss": "^6.12.2",
+    "@playwright/test": "^1.65.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vue/test-utils": "^2.6.0",
     "eslint": "^8.57.1",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-prettier": "^5.2.1",
+    "happy-dom": "^21.0.4",
     "prettier": "^3.3.3",
     "prettier-plugin-tailwindcss": "^0.6.9",
     "sass": "^1.81.0",
     "typescript": "^5.9.3",
     "vite-plugin-checker": "^0.6.4",
+    "vitest": "^5.1.2",
     "vue-tsc": "^2.2.12"
   },
   "overrides": {
@@ -54,7 +81,8 @@
     "defu": "^6.1.5",
     "vue": "^3.5.44",
     "picomatch": ">=4.0.4",
-    "minimatch": "^10.2.4",
+    "minimatch": "^11.0.1",
+    "tar": "$tar",
     "serialize-javascript": "^7.0.3",
     "devalue": "^5.6.4",
     "@vercel/analytics": {
@@ -65,5 +93,5 @@
     },
     "postcss-selector-parser": "^7.1.6"
   },
-  "version": "2.5.4"
+  "version": "2.6.0"
 }

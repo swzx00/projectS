@@ -61,6 +61,8 @@ const { hoveredId, hoveredCard: hoveredData } = storeToRefs(hoverStore)
         </Transition>
       </div>
     </div>
+    <!-- 下方 Kind／Opacity／Lock 等列是仿 Photoshop 圖層面板的純裝飾（WCAG 1.4.3 incidental text）：
+    以 aria-hidden 讓螢幕閱讀器略過，axe 測試以 [data-decorative] 排除 -->
     <div class="h-fit max-h-fit w-full max-w-full border-t border-solid border-zinc-700 bg-zinc-700">
       <p
         class="flex h-8 w-fit cursor-default items-center justify-center bg-zinc-600 px-2 py-1 text-sm font-normal text-white/80"
@@ -68,6 +70,8 @@ const { hoveredId, hoveredCard: hoveredData } = storeToRefs(hoverStore)
         Layers
       </p>
       <div
+        aria-hidden="true"
+        data-decorative
         class="hidden h-fit w-full items-center justify-start gap-3 border-b border-solid border-zinc-700 bg-zinc-600 px-2 py-1 text-xs font-normal text-white/80 *:pointer-events-none *:select-none *:opacity-50 sm:flex"
       >
         <div
@@ -103,6 +107,8 @@ const { hoveredId, hoveredCard: hoveredData } = storeToRefs(hoverStore)
         </div>
       </div>
       <div
+        aria-hidden="true"
+        data-decorative
         class="hidden h-fit w-full items-center justify-start gap-1 border-b border-solid border-zinc-700 bg-zinc-600 px-2 py-1 text-xs font-normal text-white/80 *:pointer-events-none *:select-none *:opacity-50 sm:flex"
       >
         <div
@@ -135,6 +141,8 @@ const { hoveredId, hoveredCard: hoveredData } = storeToRefs(hoverStore)
         </div>
       </div>
       <div
+        aria-hidden="true"
+        data-decorative
         class="flex h-fit w-full items-center justify-start gap-1 border-b border-solid border-zinc-700 bg-zinc-600 px-2 py-1 text-xs font-normal text-white/80 *:pointer-events-none *:select-none *:opacity-50"
       >
         <p>Lock:</p>

@@ -61,7 +61,7 @@ const homeRoute = computed(() => {
           {{ showTestLink === 'frontend' ? 'Frontend' : 'Design' }}
         </NuxtLink>
       </li>
-      <li class="pointer-events-none w-fit max-w-fit font-medium text-gray-500 last:after:hidden">
+      <li class="pointer-events-none w-fit max-w-fit font-medium text-gray-600 last:after:hidden">
         <NuxtLink
           class="hover:font-medium hover:text-blue-400 hover:underline"
           :to="homeRoute ? '#' : `/portfolio/${cardId}`"

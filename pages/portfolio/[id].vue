@@ -1,31 +1,52 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSingleDataFetch } from '~/composables/useSingleDataFetch'
-import type { ResponseData } from '~/composables/interface'
+import { toMetaDescription } from '~/composables/articleSeo'
+import type { DataCard } from '~/composables/interface'
 
 const route = useRoute()
-const pending = ref(true)
-const error = ref<Error | null>(null)
-const data = ref<ResponseData | null>(null)
-const dataLoaded = ref(false)
-const item = ref<any>(null)
+const id = computed(() => String(route.params.id ?? ''))
 
-onMounted(async () => {
-  const safeId = route.params.id as string
-  try {
-    const response = await useSingleDataFetch(safeId)
-    // useSingleDataFetch 失敗時不會拋出例外，而是回傳 error 訊息
-    if (response.error) {
-      error.value = new Error(response.error)
-    }
-    data.value = response.data
-    item.value = data.value?.dataCard ?? null
-  } catch (err) {
-    error.value = err as Error
-  } finally {
-    pending.value = false
-    dataLoaded.value = true
+// useAsyncData：SSR 時在 server 抓文章並輸出內容（SEO），client hydration 直接沿用，不會重複請求
+// key 隨 ID 改變，換文章時重新抓取
+const { data, pending } = await useAsyncData(
+  () => `dataCard:${id.value}`,
+  () => useSingleDataFetch(id.value),
+)
+
+// 無效 ID、後端 400／404、dataCard 為 null：導向 404 頁（server 端回 302）
+if (data.value?.notFound) {
+  await navigateTo('/error404')
+}
+watch(
+  () => data.value?.notFound,
+  (notFound) => {
+    if (notFound) navigateTo('/error404')
+  },
+)
+
+// 500、網路錯誤等：留在原頁顯示錯誤訊息
+const error = computed(() => (data.value?.error && !data.value.notFound ? new Error(data.value.error) : null))
+const item = computed<DataCard | null>(() => {
+  // 單篇 API 的 dataCard 是物件（ResponseData 的型別是列表用的陣列）
+  const card = data.value?.data?.dataCard as unknown as DataCard | null | undefined
+  return data.value?.notFound ? null : (card ?? null)
+})
+const dataLoaded = computed(() => !pending.value)
+
+useHead(() => {
+  if (!item.value) return {}
+  const title = `${item.value.title} | 林家丞 作品集`
+  const description = toMetaDescription(item.value.content)
+  return {
+    title,
+    meta: [
+      { name: 'title', content: title },
+      { name: 'description', content: description },
+      { property: 'og:title', content: title },
+      { property: 'og:description', content: description },
+    ],
   }
 })
 

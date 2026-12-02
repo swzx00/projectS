@@ -22,6 +22,8 @@ export interface FetchResult {
   pending: boolean
   error: string
   status?: number
+  // 文章不存在或 ID 無效（400、404、dataCard 為 null），頁面要導向 /error404
+  notFound?: boolean
 }
 
 export interface Pagination {

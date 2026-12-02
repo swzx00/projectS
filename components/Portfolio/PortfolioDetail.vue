@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useImageLoading } from '~/composables/useImageLoading'
+import { isSafeExternalUrl } from '~/composables/safeUrl'
 
 const props = defineProps<{
   item: any
@@ -42,7 +43,7 @@ function handleImageLoadCombined(index: number, event: Event) {
       <span
         v-for="(tag, index) in props.item.tag"
         :key="index"
-        class="cursor-default text-start text-base font-light capitalize leading-none tracking-normal text-blue-500"
+        class="cursor-default text-start text-base font-light capitalize leading-none tracking-normal text-blue-700"
         >#{{ tag }}</span
       >
     </div>
@@ -77,17 +78,18 @@ function handleImageLoadCombined(index: number, event: Event) {
       </picture>
       <article class="article flx-col mb-12 mt-8 px-4 text-start text-base font-normal leading-normal lg:my-12 lg:px-8">
         <p
-          v-for="(line, index) in props.item.content.split('\n')"
+          v-for="(line, index) in (props.item.content ?? '').split('\n')"
           :key="index"
           class="my-2 block w-fit max-w-full first:mt-0 last:mb-0"
         >
           {{ line }}
         </p>
         <NuxtLink
-          v-if="item.demo"
-          class="mt-12 inline-flex items-center justify-start gap-1 text-sm font-normal text-blue-400 underline underline-offset-2 transition-all hover:font-bold hover:text-blue-600 hover:underline-offset-4"
+          v-if="isSafeExternalUrl(item.demo)"
+          class="mt-12 inline-flex items-center justify-start gap-1 text-sm font-normal text-blue-600 underline underline-offset-2 transition-all hover:font-bold hover:text-blue-800 hover:underline-offset-4"
           :to="props.item.demo"
           target="_blank"
+          rel="noopener noreferrer"
           :title="props.item.title"
         >
           <Icon class="inline-block" name="uil:link" size="14" title="Demo Link" alt="Demo Link" />

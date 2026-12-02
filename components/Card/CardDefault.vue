@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { getIconTitle } from '~/composables/useTag'
 import { useImageLoading } from '~/composables/useImageLoading'
+import { isSafeExternalUrl } from '~/composables/safeUrl'
 
 // 使用 defineModel 定義傳遞資料
 const cardId = defineModel('cardId', {
@@ -98,7 +99,7 @@ const { tags, images } = defineProps<{
         <span
           v-for="tag in tags"
           :key="tag"
-          class="mx-1 inline-flex h-full w-fit max-w-full flex-shrink-0 flex-grow-0 cursor-default items-center justify-center overflow-hidden text-ellipsis whitespace-nowrap text-xs capitalize leading-none text-blue-400 opacity-80 first:ml-0 last:mr-0"
+          class="mx-1 inline-flex h-full w-fit max-w-full flex-shrink-0 flex-grow-0 cursor-default items-center justify-center overflow-hidden text-ellipsis whitespace-nowrap text-xs capitalize leading-none text-blue-700 first:ml-0 last:mr-0"
           :title="getIconTitle('', tag)"
         >
           #{{ tag }}
@@ -118,9 +119,10 @@ const { tags, images } = defineProps<{
           &lt;More&gt;
         </NuxtLink>
         <NuxtLink
-          v-if="demo"
+          v-if="isSafeExternalUrl(demo)"
           :to="demo"
           target="_blank"
+          rel="noopener noreferrer"
           class="text-end font-Fira text-sm font-light text-gray-600 underline underline-offset-2 transition-all hover:font-normal hover:text-gray-800 hover:underline-offset-4 group-hover:text-gray-800"
         >
           &lt;Demo&gt;

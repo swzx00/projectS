@@ -1,0 +1,15 @@
+# 編輯器個人設定與資料檔，不套用專案的程式碼格式
+.vscode/
+server/data/dataResume.json
+
+# 建置產物、套件、測試報告
+.output/
+.nuxt/
+.nitro/
+.data/
+dist/
+node_modules/
+coverage/
+playwright-report/
+test-results/
+package-lock.json

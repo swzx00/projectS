@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { getIconName, getIconTitle } from '~/composables/useTag'
 import { useImageLoading } from '~/composables/useImageLoading'
+import { isSafeExternalUrl } from '~/composables/safeUrl'
 
 // 使用 defineModel 定義傳遞資料
 const cardId = defineModel('cardId', {
@@ -142,9 +143,10 @@ const uniqueTags = computed(() => {
           {{ date }}</time
         >
         <NuxtLink
-          v-if="demo"
+          v-if="isSafeExternalUrl(demo)"
           :to="demo"
           target="_blank"
+          rel="noopener noreferrer"
           class="text-end font-Fira text-sm font-light text-slate-200 underline underline-offset-2 transition-all hover:font-normal hover:text-gray-800 hover:underline-offset-4 group-hover:text-gray-800"
         >
           &lt;Demo&gt;

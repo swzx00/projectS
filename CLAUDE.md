@@ -10,11 +10,13 @@ npm run build     # 正式建置（nuxt.config.ts 開啟 typeCheck，會一併�
 npm run preview   # 預覽 build 結果
 npm run generate  # 靜態輸出（目前部署未使用）
 npm run lint      # ESLint 8（.eslintrc.cjs，含 Prettier 規則）
+npm test          # 單元與元件測試（Vitest）
+npx playwright test  # E2E（Playwright + 假後端；第一次先 npx playwright install chromium）
 ```
 
-改完程式後至少要跑 `npm run lint` 和 `npm run build`，兩者都必須通過（`no-console` 的 warning 是既有狀況）。只想做型別檢查時用 `npx nuxi typecheck`。
+改完程式後至少要跑 `npm run lint`、`npx prettier --check .` 和 `npm run build`，都必須通過（`no-console` 的 warning 是既有狀況）。CI（`.github/workflows/ci.yml`）另外會在 build 後跑 `node scripts/check-dist.ts`（建置產物密鑰掃描與 `VITE_*` 白名單）與 actionlint，見 README「CI」。只想做型別檢查時用 `npx nuxi typecheck`。
 
-Node.js 版本須符合 Nuxt 4 的要求：`^22.21.0 || ^24.11.0`，版本不符時 `nuxt dev` 會出現 unsupported 警告。
+Node.js 使用 24（`package.json` 的 `engines` 為 `24.x`，與 Vercel、CI 相同；Nuxt 4 要求 `^24.11.0`），版本不符時 `nuxt dev` 會出現 unsupported 警告。
 
 ## 架構
 
@@ -49,6 +51,8 @@ Nuxt 預設目錄結構（未使用 `app/` 目錄），`components/`、`composab
 
 列表頁的資料請求在 `composables/useDataFetch.ts`，以 `useAsyncData` 在 SSR 時抓取並輸出列表（SEO），hydration 沿用 payload 不重複請求；頁碼與 tag 從 URL query（`?page=`、`?tag=`）讀取，改變時重新抓取；分頁元件透過 `usePagination` 以 `router.push` 更新 query。同一頁面不要重複呼叫 `useDataFetch`（每次呼叫都會各自送出請求）；設計作品側欄的 hover 預覽由 `CardDesign` 把卡片寫入 `hoverStore.hoveredCard`，側欄直接讀取。
 
+文章頁 `/portfolio/[id]` 同樣以 `useAsyncData`（key `dataCard:<id>`）在 SSR 抓取並輸出內容，以 `useHead` 設定 title、description、`og:title`、`og:description`（description 由 `composables/articleSeo.ts` 的 `toMetaDescription` 取內文前 120 字）。`useSingleDataFetch` 不負責導頁，回傳 `notFound` 由頁面以 `navigateTo('/error404')` 導向（SSR 時回 302）。SSR 的請求由 Nuxt server 送出，不經過瀏覽器（沒有 `Origin`，也不受 CSP 限制）。
+
 ### Loading 畫面
 
 - `middleware/loading.ts` 換頁時開啟 `AppLoading`，預設 350ms 後關閉。server 端也要開啟（SSR 時 `isLoading` 會傳到 client，client 在 hydration 前也會執行 middleware，兩邊不一致會造成 hydration mismatch），關閉的計時器只在 client 執行。
@@ -70,16 +74,28 @@ Nuxt 預設目錄結構（未使用 `app/` 目錄），`components/`、`composab
 
 後端錯誤回應的格式為 `{ error: string }`，前台顯示錯誤時優先使用 `error`（body 不一定是 JSON，解析要 `.catch(() => null)`）。
 
-| API                    | 狀態碼處理                                                                                    |
-| ---------------------- | --------------------------------------------------------------------------------------------- |
-| `/public/dataCard`     | 400（page、tag 不合法）/ 500：顯示錯誤訊息。頁碼超出範圍回 200 + 空列表，有資料時導向最後一頁 |
-| `/public/dataCard/:id` | 400（無效 ID）/ 404：導向 `/error404`；500：留在原頁顯示錯誤訊息                              |
-| `/admin/preview/:id`   | **只有 401 移除 token**；403 代表文章已上線（不是驗證失敗），其他錯誤顯示訊息後導向 404       |
-| `/auth/verify`         | 只有 401 移除 token；400 / 500 / 網路錯誤保留                                                 |
+| API                    | 狀態碼處理                                                                                      |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `/public/dataCard`     | 400（page、tag 不合法）/ 500：顯示錯誤訊息。頁碼超出範圍回 200 + 空列表，有資料時導向最後一頁   |
+| `/public/dataCard/:id` | 400（無效 ID）/ 404 / `dataCard` 為 null：導向 `/error404`（SSR 回 302）；500：留在原頁顯示錯誤 |
+| `/admin/preview/:id`   | **只有 401 移除 token**；403 代表文章已上線（不是驗證失敗），其他錯誤顯示訊息後導向 404         |
+| `/auth/verify`         | 只有 401 移除 token；400 / 500 / 網路錯誤保留                                                   |
 
 前台送出前會先避免 400：頁碼非正整數一律視為 1（`useDataFetch` 的 `parsePage`），tag 以 `encodeURIComponent` 編碼。
 
 文章 ID 送出前以 `isValidDataCardId`（`composables/dataCardId.ts`，與後端同規則：1～18 位數字）檢查，並以 `encodeURIComponent` 編碼。route param 是已解碼的值，直接拼進 API 路徑會造成路徑穿越（預覽請求帶有 Bearer token）。
+
+## 測試
+
+- 單元與元件測試放 `tests/`（`unit/` 為純函式、`nuxt/` 用 `@nuxt/test-utils`），共用工具在 `tests/helpers.ts`；覆蓋率低於 `vitest.config.ts` 的 `thresholds` 時 CI 失敗，要補測試而不是調低下限。測試鎖定目前行為，不為了測試修改正式程式。
+- E2E 在 `e2e/`：`servers/fakeBackend.ts` 是假後端（回應格式與狀態碼比照 `projectS_backend`，後端改 `/public/*`、`/admin/preview/:id`、`/auth/verify` 時要同步修改），`servers/fakeAdmin.ts` 模擬後台與惡意網站。測試依序執行（共用假後端的狀態），不可連到真實服務。
+- 無障礙掃描在 `e2e/a11y.spec.ts`（`@axe-core/playwright`，WCAG 2.1 A／AA，只在 chromium 跑）：serious／critical 違規一律失敗（零基準），不可為了通過測試加 baseline 或放寬。
+- 文字與背景的對比至少 4.5:1（18pt 以上或 14pt 粗體以上的大字 3:1）；淺灰底（`bg-gray-200`）上的藍字用 `text-blue-700`、白底用 `text-blue-600` 以上，藍底按鈕用 `bg-blue-600` + `text-white`。調色後用 axe 或對比工具確認。
+- 純裝飾、沒有實際資訊的假介面文字（仿 VS Code 狀態列、仿 Photoshop 圖層面板）屬於 WCAG 1.4.3 的 incidental text：加 `aria-hidden="true"` 與 `data-decorative`，axe 測試以 `[data-decorative]` 排除。一般內容不可使用。
+- 只有圖示、沒有可見文字的連結或按鈕要加 `aria-label`（例如後台登入連結的 `後台登入（Admin）`），手機版有顯示文字時 `aria-label` 要包含那段文字（WCAG 2.5.3）。
+- 站內連結檢查在 `e2e/links.spec.ts`：從首頁沿著 SSR 輸出的 `<a href>` 爬過全站，每個站內連結都要直接回 200（被 302 導向 `/error404` 視為壞連結），外部連結不檢查。只有用 `router.push` 等程式導頁、沒有輸出 `<a href>` 的連結（例如分頁按鈕）不在檢查範圍。
+- `nuxt.config.ts` 的 `routeRules` 設定安全標頭，CSP 目前是 Report-Only。不可加 `Cross-Origin-Opener-Policy`（預覽依賴 `window.opener`）。新增外部來源（API、圖片、腳本）時要更新 CSP（圖示由本站提供，不需要 Iconify 的來源）。
+- `.github/workflows/smoke.yml` 在 Vercel 部署成功後檢查固定網址；`app-commit` meta 由 `nuxt.config.ts` 寫入，只放 commit。
 
 ## 環境變數
 
@@ -99,13 +115,29 @@ Vercel 上的環境變數要在 Project Settings 分別設定，不會讀取本�
 - 排版依照 `.editorconfig` 與 `.prettierrc.cjs`：2 空格、LF、不加分號、單引號、`trailingComma: 'all'`、每行 120 字元。
 - Tailwind class 排序由 `prettier-plugin-tailwindcss` 處理。
 - `tsconfig.json` 為 `strict: false`。
+- ESLint 擋 `v-html`、`innerHTML`／`outerHTML`／`insertAdjacentHTML`、`document.write`、`eval`、`new Function`，以及寫入 `localStorage`（token 只能存在 sessionStorage），內容一律用模板插值。
+- `.vscode/`、`server/data/dataResume.json` 不套用 Prettier（見 `.prettierignore`）。
+- 圖示（`@nuxt/icon`）設定 `serverBundle: 'local'`、`fallbackToApi: false`：圖示集由 devDependencies 的 `@iconify-json/*` 打包進伺服器，不向 `api.iconify.design` 外連。使用新集合（`<集合>:<名稱>` 的前綴）的圖示時，要一併 `npm install -D @iconify-json/<集合>`，否則圖示不會顯示。
+- 外部連結（例如文章的 demo）以 `isSafeExternalUrl`（`composables/safeUrl.ts`）檢查，只接受 `http://`、`https://`，不合法就不顯示；`target="_blank"` 的外部連結加 `rel="noopener noreferrer"`。
+- viewport 不可加 `maximum-scale`、`user-scalable=no`（會禁止手機縮放，WCAG 1.4.4）。
+
+## 公開 repo 注意事項
+
+本 repo 是**公開**的，包含本檔案在內的所有內容（以及完整的 git 歷史）任何人都看得到。以下內容**不可寫進任何檔案或 commit**：
+
+- 密鑰、token 值、密碼、`.env` 的內容（環境變數只能寫名稱）。
+- 後端的防護細節：白名單的判斷方式、rate limit 門檻、Supabase 資料表與權限設定等，這些只寫在後端、後台（private repo）的文件。
+- 個人資料：Email、電話等。
+
+不小心 commit 了密鑰時，刪檔案不夠（歷史裡仍查得到），要立即到該服務撤銷並換發新的密鑰。資安問題的回報方式見 `SECURITY.md`。
 
 ## Git 流程
 
-- 從 `dev` 建立分支，依類型命名：`feat/*`（新功能）、`fix/*`（修 bug）、`docs/*`（文件）、`chore/*`（設定、套件更新），完成後合併回 `dev`。
+- 從 `dev` 建立分支，依類型命名：`feat/*`（新功能）、`fix/*`（修 bug）、`docs/*`（文件）、`test/*`（測試與 CI/CD）、`chore/*`（設定、套件更新），完成後合併回 `dev`。
 - 發版時從 `dev` 建立 `release-x.y.z`，更新 `package.json` 版本號（`chore(release): vX.Y.Z`），合併到 `main` 並加上 `vX.Y.Z` tag，再把 `main` 合併回 `dev`。
 - `main` 分支會由 Vercel 部署到正式環境。
 - Commit 訊息格式：`<分支名稱>: <摘要>`，**一律使用英文**，例如 `fix/tag-video-card: fix 'video card' tag never matching`。
+- `.github/`：`ci.yml`（push 任何分支）、`codeql.yml`、`dependabot.yml`（每週四 01:00 開 PR 到 `dev`）。本 repo 是**公開**的：`ci.yml` 不可使用 secret，也不要用 `pull_request_target`；第三方 Actions（`actions/*` 以外）一律固定完整 commit SHA 並註解版本號。
 - `npm audit` 的建議若是 `npm audit fix --force`，會把 `nuxt` 降版，不要執行。
 
 ## 相關專案

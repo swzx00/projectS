@@ -1,0 +1,263 @@
+name: Smoke Test
+
+# Vercel 部署成功後，檢查 PROD（main）或 DEV（dev）的固定網址：
+# 先確認固定網址已指向這次部署的 commit（HTML 的 app-commit meta），再檢查頁面、後端串接、靜態資源、安全標頭與瀏覽器行為。
+# 只讀取、不登入。失敗時推 LINE（Email 備援），成功不通知。
+# Vercel 只部署 main（Production）與 dev（Preview），所以 Preview 一律視為 DEV。
+
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+jobs:
+  # 判斷這次部署要不要檢查、檢查哪個環境；事件內容寫進 Summary，方便確認 Vercel 送來的欄位
+  target:
+    if: github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      env: ${{ steps.pick.outputs.env }}
+      url: ${{ steps.pick.outputs.url }}
+    steps:
+      - name: Pick environment
+        id: pick
+        env:
+          ENVIRONMENT: ${{ github.event.deployment.environment }}
+          REF: ${{ github.event.deployment.ref }} # Vercel 送來的是 commit SHA，不是分支名稱，只列在 Summary
+          SHA: ${{ github.event.deployment.sha }}
+          TARGET_URL: ${{ github.event.deployment_status.target_url }}
+        run: |
+          # Vercel 的環境名稱可能是「Production」或「Production – 專案名稱」，用開頭判斷。
+          # Vercel 只部署 dev 到 Preview；若之後開啟其他分支的 Preview 部署，要改這裡的判斷
+          TARGET=''
+          URL=''
+          case "$ENVIRONMENT" in
+            Production*)
+              TARGET='PROD'
+              URL='https://swzx00.vercel.app'
+              ;;
+            Preview*)
+              TARGET='DEV'
+              URL='https://swzx00-dev.vercel.app'
+              ;;
+          esac
+          echo "env=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          {
+            echo '## 部署事件'
+            echo
+            echo '| 欄位 | 值 |'
+            echo '| ---- | ---- |'
+            echo "| environment | \`$ENVIRONMENT\` |"
+            echo "| ref | \`$REF\` |"
+            echo "| sha | \`$SHA\` |"
+            echo "| target_url | $TARGET_URL |"
+            echo "| 檢查對象 | ${TARGET:-（略過：不是 Production 或 Preview 的部署）} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  smoke:
+    needs: target
+    if: needs.target.outputs.env != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: smoke-${{ needs.target.outputs.env }}
+      cancel-in-progress: true
+    outputs:
+      failures: ${{ steps.checks.outputs.failures }}
+    env:
+      TARGET: ${{ needs.target.outputs.env }}
+      BASE_URL: ${{ needs.target.outputs.url }}
+      EXPECTED_SHA: ${{ github.event.deployment.sha }}
+      # 開發環境（Preview）有 Vercel Authentication 保護，帶上 Protection Bypass for Automation 的 secret 才能讀取
+      # 沒有設定這個 secret 時照原本的方式請求（正式環境不受保護）
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      # S0：固定網址的 HTML 帶有這次部署的 commit（nuxt.config.ts 的 app-commit）才開始檢查，最多等 3 分鐘
+      - name: Wait for this deployment
+        id: wait
+        run: |
+          BYPASS=()
+          [ -n "${VERCEL_AUTOMATION_BYPASS_SECRET:-}" ] && BYPASS=(-H "x-vercel-protection-bypass: ${VERCEL_AUTOMATION_BYPASS_SECRET}")
+          ACTUAL=''
+          for i in $(seq 1 36); do
+            ACTUAL=$(curl -s --max-time 10 "${BYPASS[@]}" "$BASE_URL/" | grep -oE '<meta[^>]*name="app-commit"[^>]*>' | grep -oE 'content="[^"]*"' | sed -E 's/content="([^"]*)"/\1/' || true)
+            if [ "$ACTUAL" = "$EXPECTED_SHA" ]; then
+              echo "第 ${i} 次：已指向 ${EXPECTED_SHA}"
+              exit 0
+            fi
+            echo "第 ${i} 次：commit=${ACTUAL:-無} ，5 秒後重試"
+            sleep 5
+          done
+          echo "actual=${ACTUAL:-無}" >> "$GITHUB_OUTPUT"
+          echo "::error::固定網址未指向本次部署（預期 ${EXPECTED_SHA}，實際 ${ACTUAL:-無}）"
+          exit 1
+
+      # S5、S6 需要 Playwright；S0 失敗時其他檢查仍照常執行
+      - uses: actions/checkout@v7
+        if: always()
+
+      - uses: actions/setup-node@v7
+        if: always()
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        if: always()
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Checks
+        id: checks
+        if: always()
+        env:
+          WAIT_OUTCOME: ${{ steps.wait.outcome }}
+          WAIT_ACTUAL: ${{ steps.wait.outputs.actual }}
+        run: |
+          RESULTS=''
+          FAILURES=''
+          add() { # 編號、說明、預期、實際、是否通過
+            if [ "$5" = 'ok' ]; then MARK='✅'; else MARK='❌'; FAILURES="${FAILURES}$1 $2：預期 $3，實際 $4"$'\n'; fi
+            RESULTS="${RESULTS}| $1 | $2 | $3 | $4 | ${MARK} |"$'\n'
+          }
+          # 送出請求並把 body 存到指定檔案，回傳狀態碼（連不上時 curl 會輸出 000）
+          BYPASS=()
+          [ -n "${VERCEL_AUTOMATION_BYPASS_SECRET:-}" ] && BYPASS=(-H "x-vercel-protection-bypass: ${VERCEL_AUTOMATION_BYPASS_SECRET}")
+          req() { curl -s -o "$1" -w '%{http_code}' --max-time 15 "${BYPASS[@]}" "$2" || true; }
+
+          if [ "$WAIT_OUTCOME" = 'success' ]; then
+            add S0 '固定網址指向本次部署' "${EXPECTED_SHA:0:7}" "${EXPECTED_SHA:0:7}" ok
+          else
+            add S0 '固定網址指向本次部署' "${EXPECTED_SHA:0:7}" "${WAIT_ACTUAL:0:7}" fail
+          fi
+
+          # S1：主要頁面都回 200
+          for p in / /about /resume /portfolio /portfolio/frontend /portfolio/design /robots.txt; do
+            CODE=$(req /tmp/page.html "$BASE_URL$p")
+            [ "$CODE" = 200 ] && R=ok || R=fail
+            add S1 "GET ${p}" 200 "$CODE" "$R"
+          done
+          # 404 頁本身以 setResponseStatus(404) 回應
+          CODE=$(req /tmp/error404.html "$BASE_URL/error404")
+          [ "$CODE" = 404 ] && R=ok || R=fail
+          add S1 'GET /error404' 404 "$CODE" "$R"
+          # 不存在的路徑先 302 轉到 /error404，跟隨轉址後應回 404
+          CODE=$(curl -s -L -o /tmp/missing.html -w '%{http_code}' --max-time 15 "${BYPASS[@]}" "$BASE_URL/no-such-page-smoke" || true)
+          [ "$CODE" = 404 ] && R=ok || R=fail
+          add S1 'GET /no-such-page-smoke（跟隨轉址）' 404 "$CODE" "$R"
+
+          # S2：前台接上後端（SSR 的列表有文章連結）與履歷 API
+          req /tmp/portfolio.html "$BASE_URL/portfolio" > /dev/null
+          COUNT=$(grep -oE 'href="/portfolio/[0-9]+"' /tmp/portfolio.html | sort -u | wc -l | tr -d ' ')
+          [ "$COUNT" -ge 1 ] && R=ok || R=fail
+          add S2 '/portfolio 的 SSR HTML 有文章連結（前台接上後端）' '至少 1 篇' "${COUNT} 篇" "$R"
+          CODE=$(req /tmp/resume.json "$BASE_URL/api/dataResume")
+          if [ "$CODE" = 200 ] && jq -e 'has("dataResume")' /tmp/resume.json > /dev/null 2>&1; then R=ok; else R=fail; fi
+          add S2 'GET /api/dataResume 回 JSON 且有 dataResume' '200＋dataResume' "$CODE" "$R"
+
+          # S3：頁面引用的 JS / CSS 都能取得
+          req /tmp/index.html "$BASE_URL/" > /dev/null
+          ASSETS=$(grep -oE '(src|href)="/_nuxt/[^"]+"' /tmp/index.html | sed -E 's/.*"(\/_nuxt\/[^"]+)"/\1/' | sort -u || true)
+          if [ -z "$ASSETS" ]; then
+            add S3 '首頁引用的 JS / CSS' '至少 1 個' '0 個' fail
+          fi
+          for a in $ASSETS; do
+            CODE=$(req /dev/null "$BASE_URL$a")
+            [ "$CODE" = 200 ] && R=ok || R=fail
+            add S3 "GET ${a}" 200 "$CODE" "$R"
+          done
+
+          # S4：安全標頭（CSP 目前是 Report-Only）；不可有 COOP，否則預覽的 window.opener 會失效
+          curl -s -D /tmp/headers.txt -o /dev/null --max-time 15 "${BYPASS[@]}" "$BASE_URL/" || true
+          hdr() { grep -i "^$1:" /tmp/headers.txt | head -1 | tr -d '\r' || true; }
+          for h in content-security-policy-report-only x-content-type-options x-frame-options referrer-policy; do
+            V=$(hdr "$h")
+            [ -n "$V" ] && R=ok || R=fail
+            add S4 "回應標頭 ${h}" '有設定' "${V:-無}" "$R"
+          done
+          V=$(hdr cross-origin-opener-policy)
+          [ -z "$V" ] && R=ok || R=fail
+          add S4 '回應標頭 cross-origin-opener-policy' '不可設定' "${V:-無}" "$R"
+
+          # S5、S6：Playwright 開啟頁面（console、hydration、圖片、預覽頁未授權）
+          node scripts/smoke-browser.ts > /tmp/browser.json 2> /tmp/browser.err || true
+          if jq -e 'type == "array" and length > 0' /tmp/browser.json > /dev/null 2>&1; then
+            while IFS=$'\t' read -r id name expected actual ok; do
+              ok="${ok%$'\r'}"
+              [ "$ok" = true ] && R=ok || R=fail
+              add "$id" "$name" "$expected" "$actual" "$R"
+            done < <(jq -r '.[] | [.id, .name, .expected, (.actual | gsub("[|\n\t]"; " ")), (.ok | tostring)] | @tsv' /tmp/browser.json)
+          else
+            add S5 'Playwright 開啟前台' '完成' "$(head -c 200 /tmp/browser.err | tr '\n|' '  ')" fail
+          fi
+
+          {
+            echo "## 冒煙測試：${TARGET}"
+            echo
+            echo "網址：${BASE_URL}　commit：\`${EXPECTED_SHA}\`"
+            echo
+            echo '| # | 檢查 | 預期 | 實際 | 結果 |'
+            echo '| ---- | ---- | ---- | ---- | ---- |'
+            printf '%s' "$RESULTS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          {
+            echo 'failures<<EOF_FAILURES'
+            printf '%s' "$FAILURES"
+            echo 'EOF_FAILURES'
+          } >> "$GITHUB_OUTPUT"
+
+          if [ -n "$FAILURES" ]; then
+            printf '%s' "$FAILURES"
+            exit 1
+          fi
+
+  notify:
+    needs: [target, smoke]
+    if: always() && needs.smoke.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build message
+        id: msg
+        env:
+          TARGET: ${{ needs.target.outputs.env }}
+          BASE_URL: ${{ needs.target.outputs.url }}
+          FAILURES: ${{ needs.smoke.outputs.failures }}
+          SHA: ${{ github.event.deployment.sha }}
+          DEPLOY_URL: ${{ github.event.deployment_status.target_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TODAY="$(TZ=Asia/Taipei date '+%Y/%m/%d')"
+          {
+            echo 'content<<EOF_CONTENT'
+            echo "【ProjectS 前台】 ${TODAY} ${TARGET} 部署後檢查失敗（commit ${SHA:0:7}）。"
+            if [ -n "$FAILURES" ]; then printf '%s' "$FAILURES"; else echo '（檢查步驟未完成，請看執行紀錄）'; fi
+            echo '若新版本有問題，請到 Vercel 對上一個正常的部署執行 Instant Rollback。'
+            echo 'EOF_CONTENT'
+            echo 'links<<EOF_LINKS'
+            echo "執行紀錄：${RUN_URL}"
+            echo "部署：${DEPLOY_URL}"
+            echo "前台：${BASE_URL}/"
+            echo 'EOF_LINKS'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Notify
+        uses: ./.github/actions/notify
+        with:
+          status: ❌部署檢查失敗
+          content: ${{ steps.msg.outputs.content }}
+          links: ${{ steps.msg.outputs.links }}
+          line-token: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          line-user-id: ${{ secrets.LINE_USER_ID }}
+          mail-server: ${{ secrets.MAIL_SERVER }}
+          mail-port: ${{ secrets.MAIL_PORT }}
+          mail-username: ${{ secrets.MAIL_USERNAME }}
+          mail-password: ${{ secrets.MAIL_PASSWORD }}
+          mail-to: ${{ secrets.MAIL_TO }}
