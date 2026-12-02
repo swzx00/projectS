@@ -22,6 +22,13 @@ test.describe('基本導覽與 SSR', () => {
     await expect(page.getByText('Back to Index')).toBeVisible()
   })
 
+  test('viewport 允許手機縮放（不含 maximum-scale、user-scalable=no）@cross', async ({ page }) => {
+    await page.goto('/')
+    const content = await page.locator('meta[name="viewport"]').getAttribute('content')
+    expect(content).toContain('width=device-width')
+    expect(content).not.toMatch(/maximum-scale|user-scalable\s*=\s*no/)
+  })
+
   // 每個測試只開一頁：同一個測試連續 goto 會在 Nuxt 初始化途中換頁，WebKit／Firefox 會中斷 JS 載入而失敗
   for (const path of ['/about', '/resume']) {
     test(`${path} 可開啟 @cross`, async ({ page }) => {
