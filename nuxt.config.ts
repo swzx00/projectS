@@ -3,6 +3,8 @@ export default defineNuxtConfig({
   compatibilityDate: '2024-04-03',
   ssr: true, // 確保 SSR 模式開啟
   devtools: { enabled: true },
+  // Nuxt 4.6.4 未指定 host 時會把 devServer.host 解析成 {}，導致 nuxt dev 啟動失敗，因此明確指定
+  devServer: { host: 'localhost' },
   typescript: {
     typeCheck: true,
   },
