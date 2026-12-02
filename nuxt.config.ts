@@ -64,7 +64,8 @@ export default defineNuxtConfig({
       title: '林家丞 作品集 | Portfolio WebSite Chia-Cheng, Lin',
       meta: [
         { charset: 'utf-8' },
-        { name: 'viewport', content: 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no' },
+        // 不可加 maximum-scale／user-scalable=no：會禁止手機縮放（無障礙 WCAG 1.4.4）
+        { name: 'viewport', content: 'width=device-width, initial-scale=1.0' },
         { name: 'title', content: '林家丞 作品集 | Portfolio WebSite Chia-Cheng, Lin [swzx00]' },
         {
           name: 'description',
