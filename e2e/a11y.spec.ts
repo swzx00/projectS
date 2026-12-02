@@ -1,38 +1,32 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './fixtures/test'
 
-// X-3 無障礙掃描（axe-core，WCAG 2.1 A／AA）：只看 serious、critical。
-// 既有違規列在 KNOWN（baseline），只擋「新增」的規則；修好後要把該規則從 KNOWN 移除，避免日後退步沒被發現。
-// 既有違規會以 annotation 顯示在測試報告（HTML report）。
-// link-name（後台登入圖示連結沒有名稱）已修正：HeaderContent、HeaderDefault 的連結加上 aria-label
-const KNOWN: Record<string, string[]> = {
-  '/': [],
-  '/about': [],
-  '/resume': ['color-contrast'],
-  '/portfolio': ['color-contrast'],
-  '/portfolio/frontend': ['color-contrast'],
-  '/portfolio/design': ['color-contrast'],
-  '/portfolio/251201000101': ['color-contrast'],
-}
+// X-3 無障礙掃描（axe-core，WCAG 2.1 A／AA）：serious、critical 的違規一律失敗（零基準）。
+// 排除 [data-decorative]：仿 VS Code 狀態列（layouts/frontend.vue）與仿 Photoshop 圖層面板（SideContentDesign.vue）
+// 是純裝飾的假介面，屬於 WCAG 1.4.3 的 incidental text，不要求對比；元素本身也加了 aria-hidden。
+// 這兩個屬性只能用在沒有實際資訊的裝飾區塊，不可為了通過測試加在一般內容上。
+const PAGES = [
+  '/',
+  '/about',
+  '/resume',
+  '/portfolio',
+  '/portfolio/frontend',
+  '/portfolio/design',
+  '/portfolio/251201000101',
+]
 
-for (const [path, known] of Object.entries(KNOWN)) {
-  test(`X-3：${path} 沒有新增的 serious／critical 無障礙違規`, async ({ page }) => {
+for (const path of PAGES) {
+  test(`X-3：${path} 沒有 serious／critical 無障礙違規`, async ({ page }) => {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
 
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .exclude('[data-decorative]')
       .analyze()
-    const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-
-    for (const v of serious.filter((v) => known.includes(v.id))) {
-      const summary = `${v.impact} ${v.id}（${v.nodes.length} 處）：${v.help}`
-      test.info().annotations.push({ type: '既有無障礙違規', description: summary })
-    }
-
-    const added = serious
-      .filter((v) => !known.includes(v.id))
+    const serious = violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
       .map((v) => `${v.impact} ${v.id}：${v.help}｜${v.nodes.map((n) => n.target.join(' ')).join('、')}`)
-    expect(added, `${path} 出現新的無障礙違規`).toEqual([])
+    expect(serious, `${path} 有無障礙違規`).toEqual([])
   })
 }

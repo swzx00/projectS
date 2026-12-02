@@ -99,7 +99,7 @@ const { tags, images } = defineProps<{
         <span
           v-for="tag in tags"
           :key="tag"
-          class="mx-1 inline-flex h-full w-fit max-w-full flex-shrink-0 flex-grow-0 cursor-default items-center justify-center overflow-hidden text-ellipsis whitespace-nowrap text-xs capitalize leading-none text-blue-400 opacity-80 first:ml-0 last:mr-0"
+          class="mx-1 inline-flex h-full w-fit max-w-full flex-shrink-0 flex-grow-0 cursor-default items-center justify-center overflow-hidden text-ellipsis whitespace-nowrap text-xs capitalize leading-none text-blue-700 first:ml-0 last:mr-0"
           :title="getIconTitle('', tag)"
         >
           #{{ tag }}

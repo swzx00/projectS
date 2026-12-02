@@ -107,7 +107,7 @@ const handlePrint = () => {
       <NuxtLink
         to="/about"
         target="_self"
-        class="order-1 ml-0 mr-0 flex w-fit max-w-full items-center justify-start gap-1 p-0 text-base font-normal text-blue-500 transition-all hover:text-blue-700 xs:mr-auto xs:w-fit xs:max-w-fit xs:justify-center"
+        class="order-1 ml-0 mr-0 flex w-fit max-w-full items-center justify-start gap-1 p-0 text-base font-normal text-blue-700 transition-all hover:text-blue-900 xs:mr-auto xs:w-fit xs:max-w-fit xs:justify-center"
         download
       >
         <Icon class="text-base" name="uil:angle-left" size="18" title="返回" alt="返回" />
@@ -116,14 +116,14 @@ const handlePrint = () => {
       <a
         href="/resume-林家丞_0921702528.pdf"
         target="_blank"
-        class="order-3 flex w-fit max-w-fit items-center justify-center gap-1 rounded-md bg-blue-500 px-4 py-2 text-base font-normal text-slate-200 shadow transition-all hover:bg-blue-700 hover:text-white hover:shadow-md"
+        class="order-3 flex w-fit max-w-fit items-center justify-center gap-1 rounded-md bg-blue-600 px-4 py-2 text-base font-normal text-white shadow transition-all hover:bg-blue-700 hover:text-white hover:shadow-md"
         download="resume-林家丞_0921702528.pdf"
       >
         <Icon class="text-base" name="uil:file-download" size="18" title="下載" alt="下載" />
         下載
       </a>
       <button
-        class="order-4 flex w-fit max-w-fit items-center justify-center gap-1 rounded-md bg-blue-500 px-4 py-2 text-base font-normal text-slate-200 shadow transition-all hover:bg-blue-700 hover:text-white hover:shadow-md"
+        class="order-4 flex w-fit max-w-fit items-center justify-center gap-1 rounded-md bg-blue-600 px-4 py-2 text-base font-normal text-white shadow transition-all hover:bg-blue-700 hover:text-white hover:shadow-md"
         @click="handlePrint"
       >
         <Icon class="text-base" name="uil:print" size="18" title="列印" alt="列印" />
