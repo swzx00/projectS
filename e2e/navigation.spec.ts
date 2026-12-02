@@ -1,0 +1,31 @@
+import { expect, test } from './fixtures/test'
+
+test.describe('基本導覽與 SSR', () => {
+  test('首頁可開啟 @cross', async ({ page }) => {
+    const response = await page.goto('/')
+    expect(response?.status()).toBe(200)
+    await expect(page).toHaveTitle(/林家丞/)
+  })
+
+  test('作品集列表在 SSR 輸出文章（不執行 JS 也看得到，SEO）@cross', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false })
+    const page = await context.newPage()
+    await page.goto('/portfolio')
+    await expect(page.locator('h3').first()).toBeVisible()
+    await expect(page.locator('a[href^="/portfolio/2512"]').first()).toBeAttached()
+    await context.close()
+  })
+
+  test('不存在的路徑顯示 404 頁', async ({ page, guard }) => {
+    guard.allow(/status of 404/)
+    await page.goto('/no-such-page')
+    await expect(page.getByText('Back to Index')).toBeVisible()
+  })
+
+  test('/about、/resume 可開啟 @cross', async ({ page }) => {
+    for (const path of ['/about', '/resume']) {
+      const response = await page.goto(path)
+      expect(response?.status(), path).toBe(200)
+    }
+  })
+})

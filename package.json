@@ -2,13 +2,19 @@
   "name": "projectS",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "lint": "eslint --ext .ts,.js,.vue ."
+    "lint": "eslint --ext .ts,.js,.vue .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@nuxt/icon": "^1.8.2",
@@ -35,17 +41,24 @@
     "@rollup/rollup-linux-x64-gnu": "4.59.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@nuxt/test-utils": "^4.4.0",
     "@nuxt/types": "^2.18.1",
     "@nuxtjs/eslint-config-typescript": "^12.1.0",
     "@nuxtjs/tailwindcss": "^6.12.2",
+    "@playwright/test": "^1.65.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vue/test-utils": "^2.6.0",
     "eslint": "^8.57.1",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-prettier": "^5.2.1",
+    "happy-dom": "^21.0.4",
     "prettier": "^3.3.3",
     "prettier-plugin-tailwindcss": "^0.6.9",
     "sass": "^1.81.0",
     "typescript": "^5.9.3",
     "vite-plugin-checker": "^0.6.4",
+    "vitest": "^5.1.2",
     "vue-tsc": "^2.2.12"
   },
   "overrides": {
