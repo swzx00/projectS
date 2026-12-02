@@ -87,6 +87,7 @@ Nuxt 預設目錄結構（未使用 `app/` 目錄），`components/`、`composab
 
 - 單元與元件測試放 `tests/`（`unit/` 為純函式、`nuxt/` 用 `@nuxt/test-utils`），共用工具在 `tests/helpers.ts`；覆蓋率低於 `vitest.config.ts` 的 `thresholds` 時 CI 失敗，要補測試而不是調低下限。測試鎖定目前行為，不為了測試修改正式程式。
 - E2E 在 `e2e/`：`servers/fakeBackend.ts` 是假後端（回應格式與狀態碼比照 `projectS_backend`，後端改 `/public/*`、`/admin/preview/:id`、`/auth/verify` 時要同步修改），`servers/fakeAdmin.ts` 模擬後台與惡意網站。測試依序執行（共用假後端的狀態），不可連到真實服務。
+- 站內連結檢查在 `e2e/links.spec.ts`：從首頁沿著 SSR 輸出的 `<a href>` 爬過全站，每個站內連結都要直接回 200（被 302 導向 `/error404` 視為壞連結），外部連結不檢查。只有用 `router.push` 等程式導頁、沒有輸出 `<a href>` 的連結（例如分頁按鈕）不在檢查範圍。
 - `nuxt.config.ts` 的 `routeRules` 設定安全標頭，CSP 目前是 Report-Only。不可加 `Cross-Origin-Opener-Policy`（預覽依賴 `window.opener`）。新增外部來源（API、圖片、腳本）時要更新 CSP。
 - `.github/workflows/smoke.yml` 在 Vercel 部署成功後檢查固定網址；`app-commit` meta 由 `nuxt.config.ts` 寫入，只放 commit。
 

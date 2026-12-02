@@ -145,6 +145,7 @@ push 任何分支（`release-*` 除外）都會跑 `.github/workflows/ci.yml`，
 | 套件漏洞                          | `npm audit --omit=dev --audit-level=high` | 只提示                          |
 
 - 測試：單元與元件測試在 `tests/`（Vitest，不連外）；E2E 在 `e2e/`（Playwright），後端、後台、惡意網站都是 `e2e/servers/` 的假服務，因為 SSR 的請求在 Nuxt server 發出，`page.route` 攔不到。Chromium 跑全部案例，Chrome、Edge、Firefox、WebKit 與手機版只跑標記 `@cross` 的案例。本機第一次先 `npx playwright install chromium`。
+- 站內連結：`e2e/links.spec.ts` 從首頁沿著 SSR 輸出的連結爬過全站（選單、麵包屑、卡片、文章頁），站內連結被導向 `/error404` 時失敗；外部連結不檢查。
 - 部署後冒煙測試：`.github/workflows/smoke.yml` 在 Vercel 部署成功後檢查固定網址（`main` → PROD、`dev` → DEV），失敗推 LINE（Email 備援）。DEV 有 Vercel Authentication，需在 repo secrets 設定 `VERCEL_AUTOMATION_BYPASS_SECRET`。
 - 對 `dev`／`main` 開 PR 時另跑 `dependency-review`（新增套件有 high 以上漏洞時失敗）。
 - `codeql.yml`：push `dev`／`main`、PR 與每週四 01:00 掃描程式碼，結果在 Security 頁籤。
