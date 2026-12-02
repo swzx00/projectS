@@ -22,10 +22,11 @@ test.describe('基本導覽與 SSR', () => {
     await expect(page.getByText('Back to Index')).toBeVisible()
   })
 
-  test('/about、/resume 可開啟 @cross', async ({ page }) => {
-    for (const path of ['/about', '/resume']) {
+  // 每個測試只開一頁：同一個測試連續 goto 會在 Nuxt 初始化途中換頁，WebKit／Firefox 會中斷 JS 載入而失敗
+  for (const path of ['/about', '/resume']) {
+    test(`${path} 可開啟 @cross`, async ({ page }) => {
       const response = await page.goto(path)
       expect(response?.status(), path).toBe(200)
-    }
-  })
+    })
+  }
 })
