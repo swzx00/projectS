@@ -127,9 +127,18 @@ describe('PortfolioDetail（C-4）', () => {
     await expect(mountDetail(makeCard({ content: undefined }))).rejects.toThrow()
   })
 
-  it('有 demo 時顯示 <Demo> 連結', async () => {
+  it('有 demo 時顯示 <Demo> 連結，帶 rel="noopener noreferrer"', async () => {
     const wrapper = await mountDetail(makeCard({ demo: 'https://example.com/demo' }))
-    expect(wrapper.findAll('a').some((a) => a.attributes('href') === 'https://example.com/demo')).toBe(true)
+    const demo = wrapper.findAll('a').find((a) => a.attributes('href') === 'https://example.com/demo')
+    expect(demo).toBeDefined()
+    expect(demo!.attributes('rel')).toBe('noopener noreferrer')
+  })
+
+  // F-2：demo 只接受 http(s)
+  it('demo 為 javascript: 時不顯示 <Demo> 連結', async () => {
+    const wrapper = await mountDetail(makeCard({ demo: 'javascript:alert(1)' }))
+    expect(wrapper.text()).not.toContain('<Demo>')
+    expect(wrapper.html()).not.toContain('javascript:')
   })
 })
 
