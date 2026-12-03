@@ -53,7 +53,6 @@ export function useDataFetch(defaultTag: string) {
       // 加入 fetch 選項
       const response = await fetch(buildApiPath(page, tag), {
         method: 'GET',
-        credentials: 'include',
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',

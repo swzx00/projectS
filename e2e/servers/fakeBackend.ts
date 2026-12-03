@@ -28,9 +28,8 @@ export const startFakeBackend = (port: number): Server => {
     const origin = req.headers.origin
     res.writeHead(status, {
       'Content-Type': contentType ?? (typeof body === 'string' ? 'text/plain; charset=utf-8' : 'application/json'),
-      // CORS：瀏覽器端的 fetch 帶 credentials 與 Authorization
+      // CORS：瀏覽器端的 fetch 帶 Authorization（不帶 credentials，比照後端不回 Allow-Credentials）
       'Access-Control-Allow-Origin': origin ?? '*',
-      'Access-Control-Allow-Credentials': 'true',
       'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       Vary: 'Origin',

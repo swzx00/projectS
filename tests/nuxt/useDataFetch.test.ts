@@ -157,12 +157,12 @@ describe('useDataFetch：錯誤處理（U-F7～U-F9）', () => {
     expect(result.pending.value).toBe(false)
   })
 
-  it('帶 credentials: include 與 Accept 標頭', async () => {
+  it('不帶 credentials（使用 Bearer token，不需要 cookie），帶 Accept 標頭', async () => {
     const fetchMock = stubFetch(() => jsonResponse(makeList()))
     await mountFetch('')
     const init = fetchMock.mock.calls[0]![1]!
     expect(init.method).toBe('GET')
-    expect(init.credentials).toBe('include')
+    expect(init.credentials).toBeUndefined()
     expect((init.headers as Record<string, string>).Accept).toBe('application/json')
   })
 })
