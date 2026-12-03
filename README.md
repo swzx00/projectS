@@ -141,6 +141,7 @@ push 任何分支（`release-*` 除外）都會跑 `.github/workflows/ci.yml`，
 | 型別檢查與建置                    | `npm run build`（`VITE_*` 用假值）        | 擋                              |
 | 建置產物密鑰掃描、`VITE_*` 白名單 | `node scripts/check-dist.ts`              | 擋                              |
 | 建置產物大小                      | `node scripts/check-size.ts`              | 只提示                          |
+| Vercel function 載入與請求        | `node scripts/check-vercel.ts`（見下方）  | 擋                              |
 | 單元與元件測試、覆蓋率下限        | `npm run test:coverage`                   | 擋                              |
 | E2E（獨立的 `e2e` job）           | `npx playwright test`                     | 擋                              |
 | Workflow 語法                     | actionlint                                | 擋                              |
@@ -149,6 +150,7 @@ push 任何分支（`release-*` 除外）都會跑 `.github/workflows/ci.yml`，
 - 測試：單元與元件測試在 `tests/`（Vitest，不連外）；E2E 在 `e2e/`（Playwright），後端、後台、惡意網站都是 `e2e/servers/` 的假服務，因為 SSR 的請求在 Nuxt server 發出，`page.route` 攔不到。Chromium 跑全部案例，Chrome、Edge、Firefox、WebKit 與手機版只跑標記 `@cross` 的案例。本機第一次先 `npx playwright install chromium`。
 - 無障礙：`e2e/a11y.spec.ts` 以 axe-core 掃描主要頁面，WCAG 2.1 A／AA 的 serious／critical 違規一律失敗（零基準）。純裝飾的假介面（仿 VS Code 狀態列、仿 Photoshop 圖層面板）標記 `data-decorative` 並排除，規則見 `CLAUDE.md`。
 - 站內連結：`e2e/links.spec.ts` 從首頁沿著 SSR 輸出的連結爬過全站（選單、麵包屑、卡片、文章頁），站內連結被導向 `/error404` 時失敗；外部連結不檢查。
+- Vercel function：Vercel 的執行環境不支援 `require()` 載入 ES Module，本機與 CI 的 Node 24 預設支援，一般 build 與 E2E 測不出來。CI 以 `NITRO_PRESET=vercel npm run build` 再建置一次，用 `NODE_ENV=production node --no-experimental-require-module scripts/check-vercel.ts` 載入 function 並請求 `/`、`/about`，都要回 200；本機可用同樣的指令重現（輸出在 `.vercel/`，不進版控）。
 - 部署後冒煙測試：`.github/workflows/smoke.yml` 在 Vercel 部署成功後檢查固定網址（`main` → PROD、`dev` → DEV），失敗推 LINE（Email 備援）。DEV 有 Vercel Authentication，需在 repo secrets 設定 `VERCEL_AUTOMATION_BYPASS_SECRET`。
 - 對 `dev`／`main` 開 PR 時另跑 `dependency-review`（新增套件有 high 以上漏洞時失敗）。
 - `codeql.yml`：push `dev`／`main`、PR 與每週四 01:00 掃描程式碼，結果在 Security 頁籤。

@@ -34,7 +34,15 @@ export default defineNuxtConfig({
       },
     },
   },
-  modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt', '@nuxtjs/google-fonts', '@nuxt/icon'],
+  // Vercel Analytics／Speed Insights 2.x 是 Nuxt module：只在 client 注入腳本（正式環境為本站 /_vercel/*）
+  modules: [
+    '@nuxtjs/tailwindcss',
+    '@pinia/nuxt',
+    '@nuxtjs/google-fonts',
+    '@nuxt/icon',
+    '@vercel/analytics',
+    '@vercel/speed-insights',
+  ],
   googleFonts: {
     families: {
       // 指定您想要的字體

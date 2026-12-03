@@ -14,7 +14,7 @@ npm test          # 單元與元件測試（Vitest）
 npx playwright test  # E2E（Playwright + 假後端；第一次先 npx playwright install chromium）
 ```
 
-改完程式後至少要跑 `npm run lint`、`npx prettier --check .` 和 `npm run build`，都必須通過（`no-console` 的 warning 是既有狀況）。CI（`.github/workflows/ci.yml`）另外會在 build 後跑 `node scripts/check-dist.ts`（建置產物密鑰掃描與 `VITE_*` 白名單）與 actionlint，見 README「CI」。只想做型別檢查時用 `npx nuxi typecheck`。
+改完程式後至少要跑 `npm run lint`、`npx prettier --check .` 和 `npm run build`，都必須通過（`no-console` 的 warning 是既有狀況）。CI（`.github/workflows/ci.yml`）另外會在 build 後跑 `node scripts/check-dist.ts`（建置產物密鑰掃描與 `VITE_*` 白名單）、`scripts/check-vercel.ts`（以 Vercel preset 建置並在不支援 require(ESM) 的模式下請求頁面）與 actionlint，見 README「CI」。只想做型別檢查時用 `npx nuxi typecheck`。
 
 Node.js 使用 24（`package.json` 的 `engines` 為 `24.x`，與 Vercel、CI 相同；Nuxt 4 要求 `^24.11.0`），版本不符時 `nuxt dev` 會出現 unsupported 警告。
 
@@ -24,7 +24,7 @@ Nuxt 預設目錄結構（未使用 `app/` 目錄），`components/`、`composab
 
 | 目錄 / 檔案      | 內容                                                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------------------------ |
-| `app.vue`        | 根元件：Loading、Vercel Analytics / Speed Insights，以及 token 驗證                                    |
+| `app.vue`        | 根元件：Loading，以及 token 驗證                                                                       |
 | `pages/`         | 頁面路由（見下表）                                                                                     |
 | `layouts/`       | `default`、`design`、`frontend`、`preview`                                                             |
 | `components/`    | 依區塊分資料夾：`Card`、`Header`、`Footer`、`Side`、`Pagination`、`Portfolio` 等                       |
@@ -33,7 +33,7 @@ Nuxt 預設目錄結構（未使用 `app/` 目錄），`components/`、`composab
 | `middleware/`    | `loading`：換頁時顯示 Loading 畫面（見下方說明）                                                       |
 | `plugins/`       | `pinia-plugin-persistedstate`、`clear-legacy-token`（清除舊版留在 localStorage 的 token），皆僅 client |
 | `server/api/`    | `dataResume`：回傳 `server/data/dataResume.json`（履歷資料，不經過後端）                               |
-| `nuxt.config.ts` | 模組、Google Fonts、全站 SEO meta                                                                      |
+| `nuxt.config.ts` | 模組（含 Vercel Analytics／Speed Insights 2.x 的 Nuxt module）、Google Fonts、全站 SEO meta            |
 
 ### 路由
 
@@ -96,6 +96,7 @@ Nuxt 預設目錄結構（未使用 `app/` 目錄），`components/`、`composab
 - 站內連結檢查在 `e2e/links.spec.ts`：從首頁沿著 SSR 輸出的 `<a href>` 爬過全站，每個站內連結都要直接回 200（被 302 導向 `/error404` 視為壞連結），外部連結不檢查。只有用 `router.push` 等程式導頁、沒有輸出 `<a href>` 的連結（例如分頁按鈕）不在檢查範圍。
 - `nuxt.config.ts` 的 `routeRules` 設定安全標頭，CSP 目前是 Report-Only。不可加 `Cross-Origin-Opener-Policy`（預覽依賴 `window.opener`）。新增外部來源（API、圖片、腳本）時要更新 CSP（圖示由本站提供，不需要 Iconify 的來源）。
 - `.github/workflows/smoke.yml` 在 Vercel 部署成功後檢查固定網址；`app-commit` meta 由 `nuxt.config.ts` 寫入，只放 commit。
+- Vercel 的執行環境不支援 `require()` 載入 ESM（本機 Node 24 預設支援，一般的 build 與 E2E 測不出來）。nitropack 2.14 起 vue 會打包進 server chunk、只留下 ESM，外部套件若是 CJS 且 `require('vue')`（例如 pinia 3 的 `pinia.prod.cjs`）就會在 Vercel 上每頁 500；pinia 4 已是純 ESM，不需要 `nitro.externals.inline`。CI 的 `scripts/check-vercel.ts` 會檢查這類問題，本機重現：`NITRO_PRESET=vercel npm run build` 後執行 `NODE_ENV=production node --no-experimental-require-module scripts/check-vercel.ts`。
 
 ## 環境變數
 
@@ -139,6 +140,7 @@ Vercel 上的環境變數要在 Project Settings 分別設定，不會讀取本�
 - Commit 訊息格式：`<分支名稱>: <摘要>`，**一律使用英文**，例如 `fix/tag-video-card: fix 'video card' tag never matching`。
 - `.github/`：`ci.yml`（push 任何分支）、`codeql.yml`、`dependabot.yml`（每週四 01:00 開 PR 到 `dev`）。本 repo 是**公開**的：`ci.yml` 不可使用 secret，也不要用 `pull_request_target`；第三方 Actions（`actions/*` 以外）一律固定完整 commit SHA 並註解版本號。
 - `npm audit` 的建議若是 `npm audit fix --force`，會把 `nuxt` 降版，不要執行。
+- `package.json` 的 `overrides`：`vue`、`tar` 用 `$<套件>` 跟著 dependencies 的版本（寫死版本號時，Dependabot 升級會因 `EOVERRIDE` 失敗）；`vite-plugin-checker` 的 `eslint` 指向 `$eslint`（0.12 以後的 peerOptional 要求 ESLint 9，本專案維持 ESLint 8，且沒有使用它的 ESLint 檢查），否則 `npm install` 會 `ERESOLVE`；`js-beautify` 的 `glob` 指定 14（`@vue/test-utils` 帶入，13.x 有漏洞，只有 CLI 用到 glob）。
 
 ## 相關專案
 

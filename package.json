@@ -17,17 +17,18 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@nuxt/icon": "^1.8.2",
+    "@nuxt/icon": "^2.6.3",
     "@nuxtjs/google-fonts": "^3.2.0",
-    "@pinia/nuxt": "^0.11.3",
-    "@vercel/analytics": "^1.5.0",
-    "@vercel/speed-insights": "^1.2.0",
+    "@pinia/nuxt": "^1.0.3",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
+    "@vue/devtools-api": "^8.2.1",
     "devalue": "^5.6.4",
-    "gsap": "^3.12.5",
-    "koa": "^2.16.3",
+    "gsap": "^3.15.1",
+    "koa": "^3.3.0",
     "nanotar": "^0.3.0",
-    "nuxt": "^4.6.4",
-    "pinia": "^3.0.4",
+    "nuxt": "^4.7.0",
+    "pinia": "^4.1.0",
     "pinia-plugin-persistedstate": "^4.2.0",
     "tar": "^8.0.0",
     "tmp": "^0.2.5",
@@ -65,21 +66,21 @@
     "@vue/test-utils": "^2.6.0",
     "eslint": "^8.57.1",
     "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-prettier": "^5.2.1",
+    "eslint-plugin-prettier": "^5.5.7",
     "happy-dom": "^21.0.4",
-    "prettier": "^3.3.3",
-    "prettier-plugin-tailwindcss": "^0.6.9",
-    "sass": "^1.81.0",
+    "prettier": "^3.10.1",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "sass": "^1.108.2",
     "typescript": "^5.9.3",
-    "vite-plugin-checker": "^0.6.4",
+    "vite-plugin-checker": "^0.14.5",
     "vitest": "^5.1.2",
     "vue-tsc": "^2.2.12"
   },
   "overrides": {
     "esbuild": "^0.28.1",
-    "node-forge": "^1.4.3",
+    "node-forge": "^1.4.4",
     "defu": "^6.1.5",
-    "vue": "^3.5.44",
+    "vue": "$vue",
     "picomatch": ">=4.0.4",
     "minimatch": "^11.0.1",
     "tar": "$tar",
@@ -88,10 +89,13 @@
     "@vercel/analytics": {
       "vue-router": "$vue-router"
     },
-    "@vercel/speed-insights": {
-      "vue-router": "$vue-router"
+    "postcss-selector-parser": "^7.1.6",
+    "vite-plugin-checker": {
+      "eslint": "$eslint"
     },
-    "postcss-selector-parser": "^7.1.6"
+    "js-beautify": {
+      "glob": "^14.0.6"
+    }
   },
-  "version": "2.6.0"
+  "version": "2.7.0"
 }

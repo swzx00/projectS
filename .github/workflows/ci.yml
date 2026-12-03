@@ -82,6 +82,21 @@ jobs:
         if: always() && steps.build.outcome == 'success'
         run: node scripts/check-size.ts >> "$GITHUB_STEP_SUMMARY"
 
+      # Vercel 的執行環境不支援 require() 載入 ES Module，本機與 CI 的 Node 24 預設支援，上面的 build 測不出來。
+      # 以 Vercel preset 再建置一次，用 --no-experimental-require-module 載入 function 並請求不需後端的頁面（scripts/check-vercel.ts）
+      - name: Vercel function
+        id: vercel
+        if: always() && steps.build.outcome == 'success'
+        env:
+          NITRO_PRESET: vercel
+          VITE_ENV_MODE: ci
+          VITE_API_BASE_URL: http://api.test
+          VITE_ADMIN_BASE_URL: http://admin.test
+          VITE_FRONTEND_BASE_URL: http://front.test
+        run: |
+          npm run build
+          NODE_ENV=production node --no-experimental-require-module scripts/check-vercel.ts 2>&1 | tee "$RUNNER_TEMP/check-vercel.log"
+
       - name: actionlint
         id: actionlint
         if: always()
@@ -108,6 +123,7 @@ jobs:
           LINT: ${{ steps.lint.outcome }}
           BUILD: ${{ steps.build.outcome }}
           SECRETS: ${{ steps.secrets.outcome }}
+          VERCEL: ${{ steps.vercel.outcome }}
           TEST: ${{ steps.test.outcome }}
           ACTIONLINT: ${{ steps.actionlint.outcome }}
           AUDIT: ${{ steps.audit.outcome }}
@@ -138,8 +154,17 @@ jobs:
             echo "| 型別檢查與建置（npm run build） | $(icon "$BUILD") |"
             echo "| 建置產物密鑰掃描、VITE_* 白名單 | $(icon "$SECRETS") |"
             echo "| 單元與元件測試 | $(icon "$TEST") |"
+            echo "| Vercel function 載入與請求 | $(icon "$VERCEL") |"
             echo "| Workflow 語法（actionlint） | $(icon "$ACTIONLINT") |"
             echo "| 套件漏洞（npm audit） | $(audit_icon "$AUDIT") |"
+            if [ "$VERCEL" = failure ] && [ -f "$RUNNER_TEMP/check-vercel.log" ]; then
+              echo
+              echo '### Vercel function 錯誤'
+              echo
+              echo '```'
+              grep '::error::' "$RUNNER_TEMP/check-vercel.log" | sed 's/^::error:://' | cut -c1-600
+              echo '```'
+            fi
             # 覆蓋率（Vitest 的 json-summary）；測試沒有跑完時不會有這個檔案
             if [ -f coverage/coverage-summary.json ]; then
               echo
@@ -174,7 +199,7 @@ jobs:
 
       - name: Upload report
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report

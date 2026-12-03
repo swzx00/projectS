@@ -33,3 +33,6 @@ logs
 coverage
 playwright-report
 test-results
+
+# Vercel 建置輸出（NITRO_PRESET=vercel，scripts/check-vercel.ts）
+.vercel
