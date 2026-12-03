@@ -12,7 +12,7 @@ on:
       - dev
       - main
   schedule:
-    - cron: '0 17 * * 3' # 每週四 01:00（Asia/Taipei）＝ UTC 週三 17:00
+    - cron: '0 17 * * 4' # 每週五 01:00（Asia/Taipei）＝ UTC 週四 17:00
 
 permissions:
   contents: read
