@@ -13,7 +13,6 @@ export async function useGoogleTokenValid(
     // 加入 fetch 選項
     const response = await fetch(url, {
       method: 'POST',
-      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token: idToken }),
     })

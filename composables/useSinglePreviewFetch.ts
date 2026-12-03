@@ -27,7 +27,6 @@ export async function useSinglePreviewFetch(providedId?: string): Promise<FetchR
     // 加入 fetch 選項
     const response = await fetch(url, {
       method: 'GET',
-      credentials: 'include',
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/json',

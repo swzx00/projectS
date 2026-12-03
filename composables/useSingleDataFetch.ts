@@ -17,7 +17,6 @@ export async function useSingleDataFetch(id: string): Promise<FetchResult> {
 
     const response = await fetch(url, {
       method: 'GET',
-      credentials: 'include',
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
