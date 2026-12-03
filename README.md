@@ -154,7 +154,7 @@ push 任何分支（`release-*` 除外）都會跑 `.github/workflows/ci.yml`，
 - 部署後冒煙測試：`.github/workflows/smoke.yml` 在 Vercel 部署成功後檢查固定網址（`main` → PROD、`dev` → DEV），失敗推 LINE（Email 備援）。DEV 有 Vercel Authentication，需在 repo secrets 設定 `VERCEL_AUTOMATION_BYPASS_SECRET`。
 - 對 `dev`／`main` 開 PR 時另跑 `dependency-review`（新增套件有 high 以上漏洞時失敗）。
 - `codeql.yml`：push `dev`／`main`、PR 與每週四 01:00 掃描程式碼，結果在 Security 頁籤。
-- `dependabot.yml`：每週四 01:00（台灣時間）開套件與 Actions 的更新 PR 到 `dev`。
+- `dependabot.yml`：每週五 01:00（台灣時間）開套件與 Actions 的更新 PR 到 `dev`。
 - 本 repo 是公開的：`ci.yml` 不使用 secret、不使用 `pull_request_target`。資安問題的回報方式見 `SECURITY.md`。
 
 ## 開發環境建議
