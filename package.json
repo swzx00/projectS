@@ -77,9 +77,9 @@
   },
   "overrides": {
     "esbuild": "^0.28.1",
-    "node-forge": "^1.4.3",
+    "node-forge": "^1.4.4",
     "defu": "^6.1.5",
-    "vue": "^3.5.44",
+    "vue": "$vue",
     "picomatch": ">=4.0.4",
     "minimatch": "^11.0.1",
     "tar": "$tar",
@@ -91,7 +91,13 @@
     "@vercel/speed-insights": {
       "vue-router": "$vue-router"
     },
-    "postcss-selector-parser": "^7.1.6"
+    "postcss-selector-parser": "^7.1.6",
+    "vite-plugin-checker": {
+      "eslint": "$eslint"
+    },
+    "js-beautify": {
+      "glob": "^14.0.6"
+    }
   },
   "version": "2.6.0"
 }
