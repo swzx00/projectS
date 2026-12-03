@@ -17,7 +17,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@nuxt/icon": "^2.6.3",
+    "@nuxt/icon": "^2.6.4",
     "@nuxtjs/google-fonts": "^3.2.0",
     "@pinia/nuxt": "^1.0.3",
     "@vercel/analytics": "^2.0.1",
@@ -97,5 +97,5 @@
       "glob": "^14.0.6"
     }
   },
-  "version": "2.7.0"
+  "version": "2.7.1"
 }
