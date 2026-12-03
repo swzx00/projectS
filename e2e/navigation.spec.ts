@@ -29,6 +29,13 @@ test.describe('基本導覽與 SSR', () => {
     expect(content).not.toMatch(/maximum-scale|user-scalable\s*=\s*no/)
   })
 
+  // Vercel Analytics／Speed Insights 2.x 由 Nuxt module 在 client 注入本站的 /_vercel 腳本（E2E 由 fixture 攔截，不連外）
+  test('注入 Vercel Analytics 與 Speed Insights 的腳本 @cross', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('script[src*="/_vercel/insights/script.js"]')).toBeAttached()
+    await expect(page.locator('script[src*="/_vercel/speed-insights/script.js"]')).toBeAttached()
+  })
+
   // 每個測試只開一頁：同一個測試連續 goto 會在 Nuxt 初始化途中換頁，WebKit／Firefox 會中斷 JS 載入而失敗
   for (const path of ['/about', '/resume']) {
     test(`${path} 可開啟 @cross`, async ({ page }) => {

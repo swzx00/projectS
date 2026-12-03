@@ -4,9 +4,6 @@ import { mockComponent, mountSuspended } from '@nuxt/test-utils/runtime'
 import App from '../../app.vue'
 import { FAKE_TOKEN, jsonResponse, stubFetch } from '../helpers'
 
-// Vercel Analytics 與 Speed Insights 會注入外部腳本，測試中換成空元件
-vi.mock('@vercel/analytics/nuxt', () => ({ Analytics: { render: () => null } }))
-vi.mock('@vercel/speed-insights/nuxt', () => ({ SpeedInsights: { render: () => null } }))
 mockComponent('NuxtPage', { render: () => null })
 mockComponent('NuxtLayout', { render: () => null })
 

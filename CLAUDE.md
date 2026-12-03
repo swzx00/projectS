@@ -24,7 +24,7 @@ Nuxt 預設目錄結構（未使用 `app/` 目錄），`components/`、`composab
 
 | 目錄 / 檔案      | 內容                                                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------------------------ |
-| `app.vue`        | 根元件：Loading、Vercel Analytics / Speed Insights，以及 token 驗證                                    |
+| `app.vue`        | 根元件：Loading，以及 token 驗證                                                                       |
 | `pages/`         | 頁面路由（見下表）                                                                                     |
 | `layouts/`       | `default`、`design`、`frontend`、`preview`                                                             |
 | `components/`    | 依區塊分資料夾：`Card`、`Header`、`Footer`、`Side`、`Pagination`、`Portfolio` 等                       |
@@ -33,7 +33,7 @@ Nuxt 預設目錄結構（未使用 `app/` 目錄），`components/`、`composab
 | `middleware/`    | `loading`：換頁時顯示 Loading 畫面（見下方說明）                                                       |
 | `plugins/`       | `pinia-plugin-persistedstate`、`clear-legacy-token`（清除舊版留在 localStorage 的 token），皆僅 client |
 | `server/api/`    | `dataResume`：回傳 `server/data/dataResume.json`（履歷資料，不經過後端）                               |
-| `nuxt.config.ts` | 模組、Google Fonts、全站 SEO meta                                                                      |
+| `nuxt.config.ts` | 模組（含 Vercel Analytics／Speed Insights 2.x 的 Nuxt module）、Google Fonts、全站 SEO meta            |
 
 ### 路由
 
