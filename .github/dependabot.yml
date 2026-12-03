@@ -1,4 +1,4 @@
-# 每週四 01:00（Asia/Taipei）檢查套件與 GitHub Actions 的更新，開 PR 到 dev（CI 通過後由人工決定是否合併）
+# 每週五 01:00（Asia/Taipei）檢查套件與 GitHub Actions 的更新，開 PR 到 dev（CI 通過後由人工決定是否合併）
 version: 2
 updates:
   - package-ecosystem: npm
@@ -6,7 +6,7 @@ updates:
     target-branch: dev
     schedule:
       interval: weekly
-      day: thursday
+      day: friday
       time: '01:00'
       timezone: Asia/Taipei
     open-pull-requests-limit: 5
@@ -56,7 +56,7 @@ updates:
     target-branch: dev
     schedule:
       interval: weekly
-      day: thursday
+      day: friday
       time: '01:00'
       timezone: Asia/Taipei
     groups:
