@@ -96,7 +96,7 @@ Nuxt 預設目錄結構（未使用 `app/` 目錄），`components/`、`composab
 - 站內連結檢查在 `e2e/links.spec.ts`：從首頁沿著 SSR 輸出的 `<a href>` 爬過全站，每個站內連結都要直接回 200（被 302 導向 `/error404` 視為壞連結），外部連結不檢查。只有用 `router.push` 等程式導頁、沒有輸出 `<a href>` 的連結（例如分頁按鈕）不在檢查範圍。
 - `nuxt.config.ts` 的 `routeRules` 設定安全標頭，CSP 目前是 Report-Only。不可加 `Cross-Origin-Opener-Policy`（預覽依賴 `window.opener`）。新增外部來源（API、圖片、腳本）時要更新 CSP（圖示由本站提供，不需要 Iconify 的來源）。
 - `.github/workflows/smoke.yml` 在 Vercel 部署成功後檢查固定網址；`app-commit` meta 由 `nuxt.config.ts` 寫入，只放 commit。
-- Vercel 的執行環境不支援 `require()` 載入 ESM（本機 Node 24 預設支援，本機與 CI 測不出來）。nitropack 2.14 起 vue 會打包進 server chunk、只留下 ESM，pinia 3 是 CJS，所以 `nuxt.config.ts` 以 `nitro.externals.inline` 把 pinia 也打包，否則 Vercel 上每頁 500。升級 pinia 4 時重新評估是否還需要。CI 的 `scripts/check-vercel.ts` 會檢查這類問題，本機重現：`NITRO_PRESET=vercel npm run build` 後執行 `NODE_ENV=production node --no-experimental-require-module scripts/check-vercel.ts`。
+- Vercel 的執行環境不支援 `require()` 載入 ESM（本機 Node 24 預設支援，一般的 build 與 E2E 測不出來）。nitropack 2.14 起 vue 會打包進 server chunk、只留下 ESM，外部套件若是 CJS 且 `require('vue')`（例如 pinia 3 的 `pinia.prod.cjs`）就會在 Vercel 上每頁 500；pinia 4 已是純 ESM，不需要 `nitro.externals.inline`。CI 的 `scripts/check-vercel.ts` 會檢查這類問題，本機重現：`NITRO_PRESET=vercel npm run build` 後執行 `NODE_ENV=production node --no-experimental-require-module scripts/check-vercel.ts`。
 
 ## 環境變數
 

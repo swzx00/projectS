@@ -48,17 +48,11 @@ updates:
         update-types:
           - version-update:semver-major
       # 主版本改了用法或相依，要改程式後手動升級：
-      # @vercel/analytics、@vercel/speed-insights 2.x 改為 Nuxt module，兩者要一起改寫；@pinia/nuxt 1.x 需要 pinia 4，兩者要一起升
+      # @vercel/analytics、@vercel/speed-insights 2.x 改為 Nuxt module，兩者要一起改寫
       - dependency-name: '@vercel/analytics'
         update-types:
           - version-update:semver-major
       - dependency-name: '@vercel/speed-insights'
-        update-types:
-          - version-update:semver-major
-      - dependency-name: pinia
-        update-types:
-          - version-update:semver-major
-      - dependency-name: '@pinia/nuxt'
         update-types:
           - version-update:semver-major
       # optionalDependencies 的 Linux 原生模組版本要對齊 Nuxt 內部使用的版本，跟著 nuxt 升級時手動調整
