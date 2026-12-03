@@ -34,13 +34,6 @@ export default defineNuxtConfig({
       },
     },
   },
-  // nitropack 2.14 會把 vue 打包進 server chunk，只留下 ESM 的 vue；pinia 若維持外部的 CJS（pinia.prod.cjs）
-  // 會 require('vue') 而失敗（Vercel 執行環境不支援 require ESM，每頁 500），因此 pinia 也一併打包
-  nitro: {
-    externals: {
-      inline: ['pinia'],
-    },
-  },
   // Vercel Analytics／Speed Insights 2.x 是 Nuxt module：只在 client 注入腳本（正式環境為本站 /_vercel/*）
   modules: [
     '@nuxtjs/tailwindcss',

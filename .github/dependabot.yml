@@ -47,13 +47,6 @@ updates:
       - dependency-name: vue-tsc
         update-types:
           - version-update:semver-major
-      # 主版本改了用法或相依，要改程式後手動升級：@pinia/nuxt 1.x 需要 pinia 4，兩者要一起升
-      - dependency-name: pinia
-        update-types:
-          - version-update:semver-major
-      - dependency-name: '@pinia/nuxt'
-        update-types:
-          - version-update:semver-major
       # optionalDependencies 的 Linux 原生模組版本要對齊 Nuxt 內部使用的版本，跟著 nuxt 升級時手動調整
       - dependency-name: '@oxc-*'
       - dependency-name: '@rollup/rollup-linux-x64-gnu'
