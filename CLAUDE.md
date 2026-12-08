@@ -14,7 +14,7 @@ npm test          # 單元與元件測試（Vitest）
 npx playwright test  # E2E（Playwright + 假後端；第一次先 npx playwright install chromium）
 ```
 
-改完程式後至少要跑 `npm run lint`、`npx prettier --check .` 和 `npm run build`，都必須通過（`no-console` 的 warning 是既有狀況）。CI（`.github/workflows/ci.yml`）另外會在 build 後跑 `node scripts/check-dist.ts`（建置產物密鑰掃描與 `VITE_*` 白名單）、`scripts/check-vercel.ts`（以 Vercel preset 建置並在不支援 require(ESM) 的模式下請求頁面）與 actionlint，見 README「CI」。只想做型別檢查時用 `npx nuxi typecheck`。
+改完程式後至少要跑 `npm run lint`、`npx prettier --check .` 和 `npm run build`，都必須通過（`no-console` 的 warning 是既有狀況）。CI（`.github/workflows/ci.yml`）另外會在 build 後跑 `node scripts/check-dist.ts`（建置產物密鑰掃描與 `VITE_*` 白名單）、`scripts/check-vercel.ts`（以 Vercel preset 建置並在不支援 require(ESM) 的模式下請求頁面）與 actionlint，另有 `gitleaks` job 掃描原始碼與完整 git 歷史的密鑰（固定版本並驗證 sha256，誤判加進 `.gitleaksignore`，不可關掉規則），見 README「CI」。只想做型別檢查時用 `npx nuxi typecheck`。
 
 Node.js 使用 24（`package.json` 的 `engines` 為 `24.x`，與 Vercel、CI 相同；Nuxt 4 要求 `^24.11.0`），版本不符時 `nuxt dev` 會出現 unsupported 警告。
 

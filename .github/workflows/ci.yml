@@ -1,6 +1,7 @@
 name: CI
 
-# 每次 push 自動檢查格式、lint、型別與建置、建置產物密鑰掃描、單元與元件測試、workflow 語法、套件漏洞。
+# 每次 push 自動檢查格式、lint、型別與建置、建置產物密鑰掃描、單元與元件測試、workflow 語法、套件漏洞，
+# 以及程式碼與完整 git 歷史中的密鑰（gitleaks）。
 # 本 repo 是公開的：不使用任何 secret、不使用 pull_request_target；失敗不推 LINE（Actions 頁面與 GitHub 的 Email 即可）。
 
 on:
@@ -23,6 +24,8 @@ concurrency:
 env:
   ACTIONLINT_VERSION: 1.7.12
   ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 
 jobs:
   check:
@@ -216,3 +219,41 @@ jobs:
       - uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
+
+  # 掃描程式碼與完整 git 歷史中的密鑰（API key、token、私鑰等），找到就失敗（與後台、後端相同的設定）
+  # check job 的 Secret scan 只看建置產物；這裡看原始碼與每一個 commit（本 repo 公開，歷史任何人都看得到）
+  # 用官方 release 的固定版本並驗證 sha256（同 actionlint），不使用第三方 Action；輸出一律遮蔽（--redact）
+  # 誤判時把 log 中的 Fingerprint 加進 .gitleaksignore（一行一個），不要關掉整條規則
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: gitleaks
+        id: gitleaks
+        run: |
+          FILE="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$FILE" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${FILE}"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$FILE" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$FILE" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 .
+
+      - name: Summary
+        if: always()
+        env:
+          GITLEAKS: ${{ steps.gitleaks.outcome }}
+        run: |
+          case "$GITLEAKS" in
+            success) RESULT='✅ 沒有找到密鑰' ;;
+            failure) RESULT='❌ 找到疑似密鑰（請看 gitleaks 步驟的輸出；誤判時加進 .gitleaksignore）' ;;
+            *) RESULT='⏭️ 略過' ;;
+          esac
+          {
+            echo '## 密鑰掃描（gitleaks）'
+            echo
+            echo "結果：${RESULT}"
+          } >> "$GITHUB_STEP_SUMMARY"
