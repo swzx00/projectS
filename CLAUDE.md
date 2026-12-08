@@ -140,7 +140,7 @@ Vercel 上的環境變數要在 Project Settings 分別設定，不會讀取本�
 - Commit 訊息格式：`<分支名稱>: <摘要>`，**一律使用英文**，例如 `fix/tag-video-card: fix 'video card' tag never matching`。
 - `.github/`：`ci.yml`（push 任何分支）、`codeql.yml`、`dependabot.yml`（每週五 01:00 開 PR 到 `dev`）。本 repo 是**公開**的：`ci.yml` 不可使用 secret，也不要用 `pull_request_target`；第三方 Actions（`actions/*` 以外）一律固定完整 commit SHA 並註解版本號。
 - `npm audit` 的建議若是 `npm audit fix --force`，會把 `nuxt` 降版，不要執行。
-- `package.json` 的 `overrides`：`vue`、`tar` 用 `$<套件>` 跟著 dependencies 的版本（寫死版本號時，Dependabot 升級會因 `EOVERRIDE` 失敗）；`vite-plugin-checker` 的 `eslint` 指向 `$eslint`（0.12 以後的 peerOptional 要求 ESLint 9，本專案維持 ESLint 8，且沒有使用它的 ESLint 檢查），否則 `npm install` 會 `ERESOLVE`；`js-beautify` 的 `glob` 指定 14（`@vue/test-utils` 帶入，13.x 有漏洞，只有 CLI 用到 glob）。
+- `package.json` 的 `overrides`：`vue`、`tar` 用 `$<套件>` 跟著 dependencies 的版本（寫死版本號時，Dependabot 升級會因 `EOVERRIDE` 失敗）；`vite-plugin-checker` 的 `eslint` 指向 `$eslint`（0.12 以後的 peerOptional 要求 ESLint 9，本專案維持 ESLint 8，且沒有使用它的 ESLint 檢查），否則 `npm install` 會 `ERESOLVE`；`js-beautify` 的 `glob` 指定 14（`@vue/test-utils` 帶入，13.x 有漏洞，只有 CLI 用到 glob）；`flat-cache` 的 `rimraf` 指定 6（ESLint 8 → `file-entry-cache` 帶入，rimraf 3 依賴有漏洞的 glob 7，flat-cache 只用 `require('rimraf').sync`，6 仍相容）；`replace-in-file` 的 `glob` 指定 14（`tailwind-config-viewer` 帶入，只有 `export` 指令用到 `replace.sync` → `glob.sync`，14 仍相容；非同步的 callback 寫法在 14 已移除，但沒有被呼叫）。升級到 ESLint 9 後可移除 `flat-cache` 這條。
 
 ## 相關專案
 
