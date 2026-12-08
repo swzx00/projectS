@@ -13,7 +13,6 @@ type Scenario = {
   status?: number
   body?: unknown
   rawBody?: string
-  delayMs?: number
   times?: number
 }
 
