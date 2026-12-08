@@ -11,7 +11,6 @@ type Scenario = {
   status?: number
   body?: unknown // 物件以 JSON 回應
   rawBody?: string // 字串原樣回應（模擬代理伺服器的 HTML 錯誤頁）
-  delayMs?: number
   times?: number // 只套用幾次，沒設定就一直套用
 }
 
@@ -21,8 +20,6 @@ export const startFakeBackend = (port: number): Server => {
   let cards: FakeCard[] = defaultCards()
   let scenarios: Scenario[] = []
   let log: LogEntry[] = []
-
-  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
   const send = (req: IncomingMessage, res: ServerResponse, status: number, body: unknown, contentType?: string) => {
     const origin = req.headers.origin
@@ -93,7 +90,7 @@ export const startFakeBackend = (port: number): Server => {
       origin: req.headers.origin ?? null,
     })
 
-    // 情境：延遲、指定狀態碼或內容
+    // 情境：指定狀態碼或內容
     const scenario = scenarios.find(
       (s) =>
         path.startsWith(s.path) &&
@@ -101,7 +98,6 @@ export const startFakeBackend = (port: number): Server => {
     )
     if (scenario) {
       if (scenario.times !== undefined && --scenario.times <= 0) scenarios = scenarios.filter((s) => s !== scenario)
-      if (scenario.delayMs) await sleep(scenario.delayMs)
       if (scenario.status !== undefined || scenario.rawBody !== undefined || scenario.body !== undefined) {
         const status = scenario.status ?? 200
         if (scenario.rawBody !== undefined) return send(req, res, status, scenario.rawBody, 'text/html; charset=utf-8')
