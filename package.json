@@ -95,7 +95,13 @@
     },
     "js-beautify": {
       "glob": "^14.0.6"
+    },
+    "flat-cache": {
+      "rimraf": "^6.1.4"
+    },
+    "replace-in-file": {
+      "glob": "^14.0.6"
     }
   },
-  "version": "2.7.6"
+  "version": "2.7.7"
 }
