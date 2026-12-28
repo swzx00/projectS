@@ -11,7 +11,7 @@
 
 - **框架**：Nuxt 4（SSR）+ Vue 3（`<script setup>`）+ TypeScript
 - **狀態管理**：Pinia + pinia-plugin-persistedstate
-- **樣式**：Tailwind CSS（@nuxtjs/tailwindcss）+ Sass
+- **樣式**：Tailwind CSS（@nuxtjs/tailwindcss）
 - **動畫**：GSAP
 - **圖示 / 字型**：@nuxt/icon（圖示集以 `@iconify-json/*` 打包在伺服器，不向 Iconify 外連）、@nuxtjs/google-fonts
 - **分析**：Vercel Analytics、Vercel Speed Insights
