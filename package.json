@@ -70,7 +70,6 @@
     "happy-dom": "^21.0.4",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "sass": "^2.2.0",
     "typescript": "^5.9.3",
     "vite-plugin-checker": "^0.14.5",
     "vitest": "^5.1.2",
@@ -89,7 +88,7 @@
     "@vercel/analytics": {
       "vue-router": "$vue-router"
     },
-    "postcss-selector-parser": "^7.1.6",
+    "postcss-selector-parser": "^7.2.1",
     "vite-plugin-checker": {
       "eslint": "$eslint"
     },
