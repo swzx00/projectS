@@ -100,7 +100,10 @@
     },
     "replace-in-file": {
       "glob": "^15.0.14"
+    },
+    "@vercel/nft": {
+      "glob": "^15.0.14"
     }
   },
-  "version": "2.7.12"
+  "version": "2.7.13"
 }
