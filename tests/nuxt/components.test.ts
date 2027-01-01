@@ -6,6 +6,7 @@ import PaginationFrontend from '../../components/Pagination/PaginationFrontend.v
 import PortfolioDetail from '../../components/Portfolio/PortfolioDetail.vue'
 import BreadCrumb from '../../components/BreadCrumb/BreadCrumb.vue'
 import AppLoading from '../../components/AppLoading.vue'
+import FooterDefault from '../../components/Footer/FooterDefault.vue'
 import { makeCard } from '../helpers'
 
 afterEach(() => {
@@ -193,5 +194,22 @@ describe('AppLoading（C-6）', () => {
     useLoadingStore().hideLoading()
     await nextTick()
     expect(wrapper.find('svg').exists()).toBe(false)
+  })
+})
+
+describe('FooterDefault（C-7）', () => {
+  afterEach(() => {
+    clearNuxtState('footer-year')
+  })
+
+  it('沒有 SSR 的值時顯示今年', async () => {
+    const wrapper = await mountSuspended(FooterDefault)
+    expect(wrapper.text()).toContain(`@ ${new Date().getFullYear()}`)
+  })
+
+  it('沿用 SSR 傳來的年份，不在 client 重新計算（避免跨年 hydration mismatch）', async () => {
+    useState('footer-year', () => 2099)
+    const wrapper = await mountSuspended(FooterDefault)
+    expect(wrapper.text()).toContain('@ 2099')
   })
 })
