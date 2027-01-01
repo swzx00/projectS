@@ -77,11 +77,11 @@
   },
   "overrides": {
     "esbuild": "^0.28.1",
-    "node-forge": "^1.4.4",
+    "node-forge": "^1.7.0",
     "defu": "^6.1.5",
     "vue": "$vue",
     "picomatch": ">=4.0.4",
-    "minimatch": "^11.0.1",
+    "minimatch": "^11.0.31",
     "tar": "$tar",
     "serialize-javascript": "^7.0.3",
     "devalue": "^5.6.4",
@@ -93,13 +93,13 @@
       "eslint": "$eslint"
     },
     "js-beautify": {
-      "glob": "^14.0.6"
+      "glob": "^15.0.14"
     },
     "flat-cache": {
-      "rimraf": "^6.1.4"
+      "rimraf": "^6.1.7"
     },
     "replace-in-file": {
-      "glob": "^14.0.6"
+      "glob": "^15.0.14"
     }
   },
   "version": "2.7.11"

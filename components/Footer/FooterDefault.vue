@@ -1,5 +1,7 @@
 <script setup lang="ts">
-const currentYear = new Date().getFullYear()
+// 年份用 useState 由 SSR 算好傳給 client，避免跨年前後（台灣 12/31 16:00 起，server 的 UTC 還是前一年）
+// server 與 client 算出不同年份造成 hydration mismatch
+const currentYear = useState('footer-year', () => new Date().getFullYear())
 </script>
 
 <template>
